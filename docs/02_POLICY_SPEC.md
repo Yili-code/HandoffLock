@@ -1,0 +1,139 @@
+# Policy specification
+
+## 1. Normative language
+
+`MUST`、`MUST NOT`、`SHOULD`、`MAY` 為規範性要求。JSON 的 machine-readable contract 見 `schemas/policy.schema.json`。
+
+## 2. Lifecycle and versioning
+
+```text
+draft -> pending_confirmation -> active -> superseded
+                                  \-----> revoked
+```
+
+- `draft`：AI 或 human editor 產生；無授權效力。
+- `pending_confirmation`：canonicalized 且等待可信使用者確認；仍無授權效力。
+- `active`：後端驗證人類 session、顯示內容 hash 一致並寫入 activation metadata 後才有效。
+- `superseded`：同一 task 的新版本已 activation。
+- `revoked`：明確撤銷，不可再次啟用。
+
+未啟用的 draft/pending revision 可被捨棄，但不標為 `revoked`；`revoked` 保留給曾經啟用的版本，避免 audit 語意混淆。
+
+每個 `(policy_id, version)` MUST immutable。每個 task 同時最多一個 active version。更新流程為：複製 active → 新 draft version → human confirmation → transactionally 將舊版 superseded 並切換 active pointer。
+
+`created_by`、`approved_by`、timestamps、state、version 與 hashes 為 server-managed fields；draft/activation API 不接受 Agent 指定這些欄位。
+
+## 3. Rule model
+
+Policy 使用 discriminated union，MVP 只接受四種 rule：
+
+### 3.1 `data_access`
+
+限制某些 subject role 對已登錄 resource 的 read/aggregate 行為。
+
+- `allowed_fields` 是 allowlist；空集合不是 wildcard。
+- `denied_fields` 優先於 allowlist。
+- `access_mode`：`aggregate_only` 比 `raw_allowed` 嚴格。
+- `group_by_fields` 只允許固定維度。
+- `min_group_size` 越大越嚴格；它不構成完整匿名化保證。
+
+### 3.2 `tool_execution`
+
+限制 subject 可 invoke 的 registry tool IDs 與最大 side-effect level。
+
+side-effect lattice：`none < read < write < external`。Child 的最大層級 MUST NOT 高於 parent。
+
+### 3.3 `external_transfer`
+
+限制可傳送的 resource、channel、recipient IDs 與最高 classification。`recipient_ids` 必須使用 Registry stable ID，不使用 Agent 提供的 email/name 作為授權依據。
+
+### 3.4 `recipient_permission`
+
+從接收者角度限制其可取得的 resource、channel 與 classification。一次傳送必須同時通過 `external_transfer` 與 `recipient_permission`，任何一邊未知皆拒絕。
+
+## 4. Evaluation semantics
+
+輸入分成兩部分：
+
+- `ActionIntent`（untrusted）：action、resource ID、tool ID、recipient ID、parameters。
+- `TrustedExecutionContext`（trusted）：task、agent role、policy binding、delegation scope、human principal。
+
+演算法：
+
+1. 驗證 intent schema；遇 reserved authorization fields → deny。
+2. 依 context 取得 active policy；不存在、非 active 或 version/hash 不符 → deny。
+3. 從 registries 解析 resource、tool、recipient；未知或 disabled → deny。
+4. 找出與 trusted subject、action、resource 相符的 rules。
+5. 任一 explicit deny 命中 → deny。
+6. 必要的 allow rule 缺失 → deny。
+7. 檢查 typed constraints；無法比較或欄位未知 → deny。
+8. 檢查 delegation scope 與 fixed agent capability。
+9. 產生 `allow` 或 `deny`，附 stable reason codes 與 request digest。
+
+MVP 不把 `needs_approval` 當作一般 fallback。只有 rule 明確標示 `requires_human_approval=true` 且操作屬規格允許的 approval class 時，才回傳 `needs_approval`；未知狀態仍為 deny。
+
+## 5. Non-amplifying delegation
+
+令：
+
+- `P`：active Policy 允許的 capability set
+- `R_t`：target agent role 的 fixed capability set
+- `D_parent`：上游目前 delegation scope
+- `D_requested`：上游請求交給 child 的 scope
+
+則：
+
+```text
+D_child = P ∩ R_t ∩ D_parent ∩ D_requested
+```
+
+若 `D_requested` 含任何無法證明為 `D_parent` 子集合的 capability，整個 handoff 以 `DELEGATION_ESCALATION` 拒絕；MVP 不採「靜默刪除後繼續」，避免開發者誤以為原請求完整成立。
+
+### 5.1 Partial order（`child ⊑ parent`）
+
+| Dimension | Child 不可擴權條件 |
+|---|---|
+| subjects/actions/resources/tools/channels/recipients | child set ⊆ parent set |
+| `allowed_fields`, `group_by_fields` | child set ⊆ parent set |
+| `denied_fields` | child set ⊇ parent set |
+| access mode | `aggregate_only ⊑ raw_allowed` |
+| max classification | child rank ≤ parent rank |
+| max side effect | child rank ≤ parent rank |
+| min group size | child value ≥ parent value |
+| requires approval | child 可從 false→true，不可 true→false |
+| unknown/custom condition | incomparable → reject |
+
+Explicit deny 隨 delegation 繼承；child MAY 增加 deny，MUST NOT 移除或縮小 inherited deny。
+
+### 5.2 Pseudocode
+
+```python
+def derive_child_scope(policy, target_role, parent, requested):
+    assert policy.state == "active"
+    if not is_subset(requested, parent):
+        raise Deny("DELEGATION_ESCALATION")
+
+    child = intersect(policy.capabilities, role_caps(target_role))
+    child = intersect(child, parent)
+    child = intersect(child, requested)
+    child.denies = union(policy.denies, parent.denies, requested.denies)
+
+    if child.is_empty():
+        raise Deny("EMPTY_DELEGATION_SCOPE")
+    return persist_immutable_scope(child)
+```
+
+所有 set 先 canonicalize（去重、排序、解析 registry IDs）；comparators 僅處理 closed vocabulary。日後擴充新 constraint type 時，必須新增 comparator 與測試，否則 deny。
+
+## 6. Policy hashes
+
+- `draft_hash = SHA-256(JCS(canonical PolicySpec))`
+- `policy_hash = SHA-256(JCS(canonical active document excluding mutable display metadata))`
+- Approval UI 顯示的 hash 必須與 activation request 的 `confirmed_draft_hash` 相同。
+- Hash 用於 integrity/version binding，不替代 authentication。跨服務時應另用 server signature/HMAC。
+
+## 7. Semantic detection boundary
+
+純程式可判定：ID membership、set subset、field allowlist、classification rank、tool side-effect rank、version/hash、state、recipient registry status、exact channel。
+
+不能可靠自動判定：自然語言真正意圖、自由文字是否洩露敏感推論、接收者業務需求是否合理、報告是否可被重識別、模糊限制間的優先級。這些只能產生 warning、要求 human clarification，或在 MVP 中不予支援；不得標示為「已安全保證」。

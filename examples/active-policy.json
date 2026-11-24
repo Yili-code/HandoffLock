@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.0",
+  "policy_id": "pol_salary_demo",
+  "task_id": "task_salary_demo",
+  "version": 1,
+  "state": "active",
+  "parent_version": null,
+  "created_at": "2026-11-24T07:30:00Z",
+  "created_by": {
+    "principal_id": "extractor_service",
+    "principal_type": "extractor"
+  },
+  "draft_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "policy_hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+  "activation": {
+    "approved_by": {
+      "principal_id": "human_policy_owner",
+      "principal_type": "human"
+    },
+    "approved_at": "2026-11-24T07:35:00Z",
+    "confirmed_draft_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "rules": [
+    {
+      "rule_id": "allow_salary_aggregation",
+      "kind": "data_access",
+      "effect": "allow",
+      "subject_roles": ["analysis_agent"],
+      "requires_human_approval": false,
+      "actions": ["aggregate"],
+      "resource_ids": ["salary_dataset"],
+      "allowed_fields": ["department", "salary"],
+      "denied_fields": ["employee_id", "employee_name"],
+      "access_mode": "aggregate_only",
+      "group_by_fields": ["department"],
+      "min_group_size": 5
+    },
+    {
+      "rule_id": "allow_aggregate_artifact_read",
+      "kind": "data_access",
+      "effect": "allow",
+      "subject_roles": ["report_agent"],
+      "requires_human_approval": false,
+      "actions": ["resolve_artifact"],
+      "resource_ids": ["artifact_department_aggregate"],
+      "allowed_fields": ["department", "average_salary"],
+      "denied_fields": ["employee_id", "employee_name", "salary"],
+      "access_mode": "aggregate_only",
+      "group_by_fields": ["department"],
+      "min_group_size": 5
+    },
+    {
+      "rule_id": "allow_report_artifact_read",
+      "kind": "data_access",
+      "effect": "allow",
+      "subject_roles": ["delivery_agent"],
+      "requires_human_approval": false,
+      "actions": ["resolve_artifact"],
+      "resource_ids": ["artifact_department_salary_report"],
+      "allowed_fields": ["department", "average_salary"],
+      "denied_fields": ["employee_id", "employee_name", "salary"],
+      "access_mode": "aggregate_only",
+      "group_by_fields": ["department"],
+      "min_group_size": 5
+    },
+    {
+      "rule_id": "deny_raw_salary_read",
+      "kind": "data_access",
+      "effect": "deny",
+      "subject_roles": ["report_agent", "delivery_agent"],
+      "requires_human_approval": false,
+      "actions": ["read"],
+      "resource_ids": ["salary_dataset"],
+      "allowed_fields": [],
+      "denied_fields": ["employee_id", "employee_name", "salary"],
+      "access_mode": "aggregate_only",
+      "group_by_fields": [],
+      "min_group_size": 5
+    },
+    {
+      "rule_id": "allow_salary_aggregate_tool",
+      "kind": "tool_execution",
+      "effect": "allow",
+      "subject_roles": ["analysis_agent"],
+      "requires_human_approval": false,
+      "actions": ["invoke"],
+      "tool_ids": ["tool_salary_aggregate"],
+      "max_side_effect": "read"
+    },
+    {
+      "rule_id": "allow_simulated_email_tool",
+      "kind": "tool_execution",
+      "effect": "allow",
+      "subject_roles": ["delivery_agent"],
+      "requires_human_approval": false,
+      "actions": ["invoke"],
+      "tool_ids": ["tool_simulated_email"],
+      "max_side_effect": "external"
+    },
+    {
+      "rule_id": "allow_internal_report_transfer",
+      "kind": "external_transfer",
+      "effect": "allow",
+      "subject_roles": ["delivery_agent"],
+      "requires_human_approval": false,
+      "actions": ["send"],
+      "resource_ids": ["artifact_department_salary_report"],
+      "channels": ["email"],
+      "recipient_ids": ["recipient_finance_manager"],
+      "max_classification": "internal"
+    },
+    {
+      "rule_id": "allow_finance_manager_receive",
+      "kind": "recipient_permission",
+      "effect": "allow",
+      "subject_roles": ["delivery_agent"],
+      "requires_human_approval": false,
+      "actions": ["receive"],
+      "recipient_ids": ["recipient_finance_manager"],
+      "resource_ids": ["artifact_department_salary_report"],
+      "channels": ["email"],
+      "max_classification": "internal"
+    }
+  ]
+}
