@@ -51,6 +51,8 @@ HandoffLock 是一個 **Multi-Agent Policy Enforcement Framework**。它把自�
 
 階段一可用 `python -m pytest -q tests/test_mock_policy_connection.py` 重跑串接範例。測試用 `MockPolicyChecks` 讀取同一份 `examples/check-io.json`，確認假交接與假寄送檢查能接在一起。兩關都允許時才呼叫模擬寄送，任何一關拒絕就停止。假服務只回放範例中相符的請求與可信 context；未列出的組合會報錯。範例中的時間與 digest 為固定示意值，供測試資料格式使用。
 
+階段二的 Agent baseline 可在安裝套件後離線重跑。執行 `python -m handofflock.demo.baseline`，會輸出正常流程與交接漏掉限制的兩組紀錄。Agent 行為由程式固定，以合成資料重現問題。 [案例與紀錄說明](docs/05_TEST_AND_ACCEPTANCE.md#stage-2-baseline)
+
 ## 建議 repository layout
 
 ```text

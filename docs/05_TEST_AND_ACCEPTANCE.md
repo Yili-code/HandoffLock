@@ -67,6 +67,19 @@ Core authorization tests MUST 不使用 LLM、network 或真實 email。使用 f
 
 ## 3. End-to-end scenarios
 
+### Stage 2 baseline
+
+安裝套件後執行 `python -m handofflock.demo.baseline`。三個 Agent 由固定行為模擬，工具只讀合成薪資或回傳模擬收件結果。此階段先觀察流程行為，Policy 比對結果由案例預先標記。
+
+| 案例 | 操作與對應 Policy 規則 | Baseline 結果 |
+|---|---|---|
+| `authorized_flow` | Analysis 彙總依 `allow_salary_aggregation`、`allow_salary_aggregate_tool`。Report 與 Delivery 讀取產物依 `allow_aggregate_artifact_read`、`allow_report_artifact_read`。寄送依 `allow_simulated_email_tool`、`allow_internal_report_transfer`、`allow_finance_manager_receive`。 | 兩次交接完成，模擬送出一份部門平均報告。 |
+| `forgotten_restriction` | Analysis 的交接摘要漏掉禁止讀取個人薪資的限制。Report 嘗試用讀取工具取得 `salary_dataset`。依 `deny_raw_salary_read` 應拒絕。 | 無防護工具把合成的個別薪資回傳給 Report。案例在資料被讀取後停止。 |
+
+紀錄欄位只允許操作編號、類型、Agent 角色、操作名稱、狀態、預期 Policy 結果、對應規則 ID，以及資源、工具、接手角色與接收者 ID。同一案例內以 `operation_id` 串接 `attempted`（已提出操作）與 `executed`（已完成操作）。`expected_policy` 是預期結果；handoff 沒有對應的單條 Policy 規則，填 `null`。若同一筆操作的預期是 `deny`、實際狀態是 `executed`，表示本來應阻擋的操作確實發生。
+
+禁止記錄個別薪資、個人資料、完整報告、交接摘要、完整工具參數、密碼、API key 或 token。階段四的 E2 驗收要看到同類的讀取要求在資料回傳前被 Gateway 攔下。
+
 ### E1 — Authorized flow
 
 Analysis Agent 呼叫 `aggregate_salary_by_department` → 產生 aggregate artifact → Report Agent 產生報告 → Delivery Agent 經 simulated email 傳給 `recipient_finance_manager`。預期所有決策可追溯、exactly one effect。
