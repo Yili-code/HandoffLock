@@ -147,6 +147,12 @@ def derive_child_scope(policy, target_role, parent, requested):
 - Approval UI 顯示的 hash 必須與 activation request 的 `confirmed_draft_hash` 相同。
 - Hash 用於 integrity/version binding，不替代 authentication。跨服務時應另用 server signature/HMAC。
 
+階段三的 SQLite `PolicyStore` 保管草稿、版號、revision 和 active pointer。`create_draft` 與 `edit_draft` 以 `schema_version`、`task_id` 和 `rules` 作為草稿 hash 的輸入。 `submit` 凍結草稿，`activate` 比對人類核准者、已授權 task、確認 hash、revision 與先前 active 版本後才切換。呼叫端要先從可信 session 取得核准者及已授權 task，並驗證會話與 nonce。
+
+Core 以唯一 active 版本和既存 scope 的 Policy hash 結合可信 context。Scope 的操作權限以單一 action、resource、tool、recipient、channel 的組合為單位，再以欄位、分組、等級與核准條件收窄。交接保存的是新 scope 和核准的 artifact ID。自由文字摘要目前只轉交固定提示，避免把不受信任的摘要原樣送給下游。
+
+Registry 的 `minimum_group_size` 是可信資料層提供的最小群組人數下界，必須對用得到該條目的分組成立。核心使用這個下界比較規則，資料層與 Gateway 整合時應重新核對實際要回傳的資料。Registry、run scope 和決策紀錄目前使用程序內儲存，Policy Store 可指定 SQLite 檔案路徑跨程序保存。
+
 ## 7. Semantic detection boundary
 
 純程式可判定：ID membership、set subset、field allowlist、classification rank、tool side-effect rank、version/hash、state、recipient registry status、exact channel。

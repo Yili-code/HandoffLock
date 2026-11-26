@@ -88,6 +88,10 @@ async def execute_guarded_tool(
 ) -> ToolResult: ...
 ```
 
+階段三的 `PolicyEngine` 與假服務都可交給 `AgentPolicyAdapter`。Adapter 將結果轉為 `continue`、`stop` 或 `request_approval`，並保留案例、task、Policy 版號，以及該結果有提供的 decision ID 或 child scope ID。收到拒絕或檢查失敗時，流程停住。 `continue` 交由下一階段的 Gateway 處理執行前檢查。
+
+可信入口若仍持有原始 JSON，可呼叫 `evaluate_payload` 或 `validate_handoff_payload`，讓 core 在型別轉換前拒絕保留的授權欄位。寄送工具的 `parameters.subject` 是信件主旨，由工具 schema 驗證。資料操作使用 `parameters.fields` 與 `parameters.group_by`，群組人數則來自可信 registry。
+
 ### `ActionIntent`（Agent-controlled）
 
 ```json

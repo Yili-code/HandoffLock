@@ -6,6 +6,8 @@ Core authorization tests MUST 不使用 LLM、network 或真實 email。使用 f
 
 ## 2. Required unit tests
 
+階段三的離線測試可以用 `python -m pytest -q tests/test_policy_store.py tests/test_evaluator.py tests/test_delegation.py tests/test_policy_adapter.py` 重跑。測試使用 SQLite、可信的合成 registry、固定時鐘及範例 Policy。此處驗收的是規則生效、判斷、委派與紀錄。S02 至 S06 的執行前重驗、短效 token 與 replay 是階段四 Gateway 的驗收項目。
+
 ### Policy lifecycle
 
 | ID | Case | Expected |
