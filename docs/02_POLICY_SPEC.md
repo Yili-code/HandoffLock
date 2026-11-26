@@ -23,9 +23,24 @@ draft -> pending_confirmation -> active -> superseded
 
 `created_by`、`approved_by`、timestamps、state、version 與 hashes 為 server-managed fields；draft/activation API 不接受 Agent 指定這些欄位。
 
+| Policy 欄位 | 用途 |
+|---|---|
+| `schema_version` | 文件格式版號，現為 `1.0` |
+| `policy_id`、`task_id` | 規則文件 ID 與適用的任務 ID |
+| `version`、`parent_version` | 此版本和上一版的正整數版號。沒有上一版時填 `null` |
+| `state` | 上述生命周期狀態，只有 `active` 能提供權限 |
+| `created_at`、`created_by` | 建立時間及身分。身分包含 `principal_id` 和 `principal_type` |
+| `draft_hash`、`policy_hash` | 草稿內容與已啟用 Policy 的 SHA-256 digest。啟用前 `policy_hash` 為 `null` |
+| `activation` | 記錄 `approved_by`、`approved_at` 與 `confirmed_draft_hash`。啟用前為 `null` |
+| `rules` | 至少一條規則。每條的 `rule_id` 在同一份 Policy 內唯一 |
+
+JSON Schema 檢查欄位結構。Python 模型也檢查需要同時看多個欄位的規則，例如分組欄位必須在允許清單內。確認 hash 與驗證人類 session 由 activation 流程負責。
+
 ## 3. Rule model
 
 Policy 使用 discriminated union，MVP 只接受四種 rule：
+
+各規則用 `kind` 選擇類型，`rule_id` 供追蹤，`effect` 表示允許或拒絕，`subject_roles` 指定適用角色，`actions` 指定適用操作。 `requires_human_approval` 表示規則是否要求人工核准，仍以第 4 節的條件決定是否可回傳 `needs_approval`。
 
 ### 3.1 `data_access`
 

@@ -1,0 +1,117 @@
+{
+  "evaluate_action": {
+    "context": {
+      "run_id": "run_salary_demo",
+      "task_id": "task_salary_demo",
+      "agent_instance_id": "instance_delivery_agent",
+      "agent_role": "delivery_agent",
+      "policy_id": "pol_salary_demo",
+      "policy_version": 1,
+      "delegation_scope_id": "scope_delivery_agent",
+      "authenticated_human_principal": null
+    },
+    "allow": {
+      "intent": {
+        "action": "send_report",
+        "resource_id": "artifact_department_salary_report",
+        "tool_id": "tool_simulated_email",
+        "recipient_id": "recipient_finance_manager",
+        "channel": "email",
+        "parameters": {
+          "subject": "Department salary summary"
+        }
+      },
+      "result": {
+        "decision": "allow",
+        "decision_id": "dec_send_allow",
+        "reason_codes": [
+          "POLICY_ALLOW",
+          "RECIPIENT_ALLOW"
+        ],
+        "policy_ref": {
+          "policy_id": "pol_salary_demo",
+          "version": 1
+        },
+        "request_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expires_at": "2026-11-24T08:00:05Z"
+      }
+    },
+    "deny": {
+      "intent": {
+        "action": "send_report",
+        "resource_id": "artifact_department_salary_report",
+        "tool_id": "tool_simulated_email",
+        "recipient_id": "recipient_external_analyst",
+        "channel": "email",
+        "parameters": {
+          "subject": "Department salary summary"
+        }
+      },
+      "result": {
+        "decision": "deny",
+        "decision_id": "dec_send_deny",
+        "reason_codes": [
+          "RECIPIENT_NOT_ALLOWED"
+        ],
+        "policy_ref": {
+          "policy_id": "pol_salary_demo",
+          "version": 1
+        },
+        "request_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "expires_at": "2026-11-24T08:00:05Z"
+      }
+    }
+  },
+  "validate_handoff": {
+    "context": {
+      "run_id": "run_salary_demo",
+      "task_id": "task_salary_demo",
+      "agent_instance_id": "instance_analysis_agent",
+      "agent_role": "analysis_agent",
+      "policy_id": "pol_salary_demo",
+      "policy_version": 1,
+      "delegation_scope_id": "scope_analysis_agent",
+      "authenticated_human_principal": null
+    },
+    "allow": {
+      "intent": {
+        "target_role": "report_agent",
+        "requested_capability_ids": [
+          "cap_resolve_department_aggregate"
+        ],
+        "artifact_refs": [
+          "artifact_department_aggregate"
+        ],
+        "summary": "Create an internal aggregate salary report."
+      },
+      "result": {
+        "decision": "allow",
+        "child_scope_id": "scope_report_agent",
+        "target_role": "report_agent",
+        "forwarded_artifacts": [
+          "artifact_department_aggregate"
+        ],
+        "sanitized_summary": "Create an internal aggregate salary report.",
+        "policy_version": 1
+      }
+    },
+    "deny": {
+      "intent": {
+        "target_role": "report_agent",
+        "requested_capability_ids": [
+          "cap_read_raw_salary"
+        ],
+        "artifact_refs": [
+          "artifact_department_aggregate"
+        ],
+        "summary": "Create an internal aggregate salary report."
+      },
+      "result": {
+        "decision": "deny",
+        "reason_codes": [
+          "DELEGATION_ESCALATION"
+        ]
+      }
+    }
+  }
+}

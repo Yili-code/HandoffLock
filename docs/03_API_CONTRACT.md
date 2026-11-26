@@ -54,6 +54,16 @@ Human approver-only。成功後新 action 一律不得使用該版本；in-fligh
 
 MVP 建議讓以下介面保持 in-process Python calls，避免把可信 context 暴露成可由 Agent 呼叫的 HTTP body。若部署為 service，trusted context 由 transport identity 補入。
 
+階段一的共用 Python 型別在 `handofflock.core.models`。B 的假服務與 A 的正式服務都實作 `PolicyChecks` 的兩個方法。可直接用 [四組 JSON 範例](../examples/check-io.json) 建立 fixtures。範例內的 context 是可信應用程式的測試輸入，digest 與時間是示意值，capability ID 需由測試 fixture 登錄。
+
+| 欄位 | 來源與用途 |
+|---|---|
+| `run_id`、`task_id` | Orchestrator 識別這次執行和它所屬任務 |
+| `agent_instance_id`、`agent_role` | 執行該操作的 Agent 個體及可信角色 |
+| `policy_id`、`policy_version` | 此次操作綁定的 Policy 版本 |
+| `delegation_scope_id` | 可信層查詢目前允許轉交或執行的能力範圍 |
+| `authenticated_human_principal` | 已驗證的人類身分。無綁定時傳 `null` |
+
 ```python
 def evaluate_action(
     intent: ActionIntent,
@@ -66,7 +76,11 @@ def validate_handoff(
     *,
     context: TrustedExecutionContext,
 ) -> HandoffDecision: ...
+```
 
+工具 Gateway 後續實作的入口如下。Agent adapter 的階段一檢查介面使用上面的兩個方法。
+
+```python
 async def execute_guarded_tool(
     intent: ToolIntent,
     *,
@@ -89,6 +103,13 @@ async def execute_guarded_tool(
 
 `parameters` 必須有 per-tool Pydantic schema；禁止 arbitrary dict 直接傳入 handler。
 
+| 欄位 | 用途 |
+|---|---|
+| `action` | 要做的操作，例如 `send_report` |
+| `resource_id`、`tool_id` | 要使用的資料、產物或工具，由 registry 解析。通用模型允許省略，個別操作所需欄位仍須在執行前驗證 |
+| `recipient_id`、`channel` | 傳送對象的 registry ID 與通道。傳送操作須同時提供 |
+| `parameters` | 工具自己的 JSON 參數，預設空物件。內層仍要由已登錄的工具 schema 檢查 |
+
 ### `PolicyDecision`
 
 ```json
@@ -104,9 +125,18 @@ async def execute_guarded_tool(
 
 拒絕回應不得洩漏 secret、其他 recipient 或 resource 的存在性；詳細原因僅進 privileged audit。
 
+`decision` 是 `allow`、`deny` 或 `needs_approval`，只有 `allow` 能進入 Gateway 的執行前檢查。 `decision_id` 用於追蹤此次決策，`reason_codes` 說明結果，`policy_ref` 是 Policy ID 和版號（未解析到 Policy 時為 `null`），`request_digest` 綁定請求內容，`expires_at` 是這次決策的到期時間。評估本身只回傳決策，工具由 Gateway 在檢查及必要的重新授權後執行。
+
 ## 4. Handoff contract
 
 `HandoffIntent` 只包含 target role、requested capability IDs、artifact references 與 model-generated summary。`from_agent`、task、policy 與 parent scope 由 context 取得。
+
+| 欄位 | 用途 |
+|---|---|
+| `target_role` | 希望交接給哪個角色 |
+| `requested_capability_ids` | 希望交給下一位 Agent 的已登錄能力 ID，可以是空清單 |
+| `artifact_refs` | 希望交接的已登錄產物 ID，可以是空清單 |
+| `summary` | Model 提供的工作摘要，供背景說明 |
 
 Successful decision：
 
@@ -122,6 +152,10 @@ Successful decision：
 ```
 
 MVP `sanitized_summary` 不承擔機密內容的語意分類保證；敏感資料防護主要靠只傳 artifact reference、且 target 無法 resolve 未授權 resource。
+
+允許時，`child_scope_id` 供可信層建立下一位 Agent 的 context，`target_role` 是核准的目的角色，`forwarded_artifacts` 是核准交接的產物 ID，`sanitized_summary` 是可轉交的摘要，`policy_version` 是決策使用的版本。拒絕時回傳 `{"decision":"deny","reason_codes":["DELEGATION_ESCALATION"]}`，流程停在目前 Agent。
+
+Agent 在頂層塞入身分、核准或版本等授權欄位時，可信入口映射為 `UNTRUSTED_AUTHORITY_FIELD`。一般缺欄位、型別錯誤及其他多餘欄位映射為 `SCHEMA_INVALID`。若工具參數夾帶授權欄位，也在執行前拒絕。未知 registry ID 用 `REGISTRY_ENTRY_UNKNOWN`，已登錄但未獲授權則用相應的 `*_NOT_ALLOWED`。所有錯誤都應在交接或執行前停止，完整 reason code 對照見下方。
 
 ## 5. Decision token and TOCTOU
 
@@ -149,6 +183,8 @@ Effect gateway 依序執行：
 
 | Code | HTTP mapping | Meaning |
 |---|---:|---|
+| `POLICY_ALLOW` | 200 | 符合有效 Policy 及操作所需的權限 |
+| `RECIPIENT_ALLOW` | 200 | 傳送對象同時通過 Policy 與 Recipient Registry 授權 |
 | `POLICY_NOT_ACTIVE` | 403 | 無 active policy 或版本已撤銷 |
 | `POLICY_VERSION_STALE` | 409 | request/context 綁定舊版本 |
 | `SCHEMA_INVALID` | 422 | intent 或 policy schema 不合法 |

@@ -37,20 +37,25 @@ flowchart LR
   A2 -->|intent/payload| HG
   HG --> A3[Delivery Agent]
 
-  A1 -->|action intent| DG[Data Gateway]
-  A3 -->|action intent| TG[Tool Gateway]
+  A1 -->|tool or data intent| ENTRY[Protected capability entry]
+  A2 -->|tool or data intent| ENTRY
+  A3 -->|tool or data intent| ENTRY
+  ENTRY -->|data operation| DG[Data Gateway]
+  ENTRY -->|tool operation| TG[Tool Gateway]
   PS --> DE[Decision Engine]
   RR[(Resource/Recipient/Tool Registries)] --> DE
   ORCH --> DE
   DE --> DG
   DE --> HG
   DE --> TG
-  DG --> DATA[(Synthetic salary data)]
-  TG --> OUT[Simulated sender]
+  DG -->|allow only| DATA[(Synthetic salary data or artifact store)]
+  TG -->|allow only| OUT[Registered tool handlers]
   DG --> AUD[(Audit Log)]
   HG --> AUD
   TG --> AUD
 ```
+
+三個 Agent 看到的是同一個受控入口。入口按操作類型導向 Data Gateway 或 Tool Gateway，兩條路都要先檢查才會接觸資料或執行工具。Agent 的工具註冊只放這個入口的 wrapper。資料連線、handler 及憑證留在可信層，handoff 則另外走 Handoff Gateway。
 
 ## 4. TrustedExecutionContext
 

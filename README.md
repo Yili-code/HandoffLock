@@ -43,8 +43,13 @@ HandoffLock 是一個 **Multi-Agent Policy Enforcement Framework**。它把自�
 | [`docs/05_TEST_AND_ACCEPTANCE.md`](docs/05_TEST_AND_ACCEPTANCE.md) | 測試矩陣、fixtures 與 MVP 驗收標準 |
 | [`docs/06_DEVELOPMENT_PLAN.md`](docs/06_DEVELOPMENT_PLAN.md) | 兩人兩天分工、檔案 ownership、Issues 與整合順序 |
 | [`schemas/policy.schema.json`](schemas/policy.schema.json) | 可機器驗證的 Policy JSON Schema Draft 2020-12 |
-| [`reference/policy_models.py`](reference/policy_models.py) | Pydantic v2 示意；作為實作 contract，不是完成的 engine |
+| [`src/handofflock/core/models.py`](src/handofflock/core/models.py) | Policy v1 模型及 A/B 共用的 Python 檢查介面 |
 | [`examples/active-policy.json`](examples/active-policy.json) | 企業薪資 Demo 的 active policy 範例 |
+| [`examples/check-io.json`](examples/check-io.json) | Action 與 handoff 的允許、拒絕範例 |
+
+本機驗證介面可用 `python -m pip install -e ".[test]"` 安裝，再執行 `python -m pytest`。
+
+階段一可用 `python -m pytest -q tests/test_mock_policy_connection.py` 重跑串接範例。測試用 `MockPolicyChecks` 讀取同一份 `examples/check-io.json`，確認假交接與假寄送檢查能接在一起。兩關都允許時才呼叫模擬寄送，任何一關拒絕就停止。假服務只回放範例中相符的請求與可信 context；未列出的組合會報錯。範例中的時間與 digest 為固定示意值，供測試資料格式使用。
 
 ## 建議 repository layout
 
