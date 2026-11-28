@@ -151,6 +151,8 @@ def derive_child_scope(policy, target_role, parent, requested):
 
 Core 以唯一 active 版本和既存 scope 的 Policy hash 結合可信 context。Scope 的操作權限以單一 action、resource、tool、recipient、channel 的組合為單位，再以欄位、分組、等級與核准條件收窄。交接保存的是新 scope 和核准的 artifact ID。自由文字摘要目前只轉交固定提示，避免把不受信任的摘要原樣送給下游。
 
+階段四允許「轉交用」的 capability：交接時，child scope 中的每項能力必須是 target role 自己可依 Policy 使用的，或是 Policy 授權給其他角色、且 target role 的固定能力集合（`R_t`）包含它。例如 Report Agent 可持有寄送能力以轉交給 Delivery Agent，但 Report 自己呼叫寄送仍會因 Policy 沒有授權 `report_agent` 而被拒。持有 scope 從不單獨構成授權。
+
 Registry 的 `minimum_group_size` 是可信資料層提供的最小群組人數下界，必須對用得到該條目的分組成立。核心使用這個下界比較規則，資料層與 Gateway 整合時應重新核對實際要回傳的資料。Registry、run scope 和決策紀錄目前使用程序內儲存，Policy Store 可指定 SQLite 檔案路徑跨程序保存。
 
 ## 7. Semantic detection boundary

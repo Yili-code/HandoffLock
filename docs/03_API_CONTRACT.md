@@ -181,6 +181,21 @@ Effect gateway 依序執行：
 4. 在單一 transaction 中寫入 `effect_intent` 與 consume nonce。
 5. 呼叫 idempotent handler；記錄 `effect_succeeded`／`effect_failed`，不得重複送出。
 
+階段四的實作在 `handofflock.gateways`。`ToolGateway.authorize` 回傳 `(result, token)`，只有 `allow` 會有 token；`execute(token, intent, context=...)` 依上述順序檢查後才呼叫 handler；`run` 與 `async execute_guarded_tool` 一次完成兩步。`ToolIntent` 即 `ActionIntent`，`ToolResult` 的 `status` 為 `authorized`、`executed`、`denied`、`needs_approval` 或 `failed`。Token 以 gateway 程序內的 HMAC 金鑰簽章，綁定 run、task、agent instance、角色、Policy 版本與 hash、scope ID 與 hash、registry 版本及 request digest，預設 5 秒到期。
+
+Token 檢查沿用既有 reason codes，不新增代碼：
+
+| 情況 | Reason code |
+|---|---|
+| 簽章不符、claims 被改、不是 gateway 發出的 token、由其他 agent instance 或 run 使用 | `UNTRUSTED_AUTHORITY_FIELD` |
+| 已過期，或 nonce 已使用（replay） | `DECISION_EXPIRED` |
+| 執行時的 request 與決策時不同 | `REQUEST_DIGEST_MISMATCH` |
+| 重新評估時 Policy 已撤銷 | `POLICY_NOT_ACTIVE` |
+| 重新評估時已有新版本 | `POLICY_VERSION_STALE` |
+| 收件者、工具或資源在決策後停用 | `REGISTRY_ENTRY_UNKNOWN` |
+
+`effect_intent` 的 audit 寫入與 nonce 消耗在同一把鎖內完成；audit 寫不進去就不執行。Data Gateway 的評估與讀取在同一個 call stack，不發 token。Handoff Gateway 在建立下游 Agent 前呼叫 `validate_handoff`，拒絕時 raise `HandoffBlocked`，下游 context 由 Gateway 依核准的 child scope 建立。
+
 對真實外部 email/network call，policy 可能在最後一次檢查後、遠端接受前被撤銷；軟體無法把已送出的封包追回。Production 應採 transactional outbox、idempotency key、可取消 queue 並明確定義 revocation cutoff。MVP 使用 simulated sender，不聲稱消除所有 distributed TOCTOU。
 
 ## 6. Stable reason codes

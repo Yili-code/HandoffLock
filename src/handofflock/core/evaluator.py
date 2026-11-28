@@ -303,8 +303,29 @@ class PolicyEngine:
             or (grant.action == "aggregate") != bool(grant.group_by_fields)
         ):
             raise Rejected("DELEGATION_ESCALATION")
-        if self._policy_approval(policy, target_role, grant) and not grant.requires_approval:
+        if self._delegable_approval(policy, target_role, grant) and not grant.requires_approval:
             raise Rejected("DELEGATION_ESCALATION")
+
+    def _delegable_approval(self, policy, target_role, grant):
+        """A grant must be usable by the target or by a later role it may relay to.
+
+        Holding a relayed grant never authorizes the holder: evaluate_action still
+        checks the holder's own role against the policy. The fixed role capability
+        set (checked in prepare_child) decides which roles may relay what.
+        """
+        try:
+            return self._policy_approval(policy, target_role, grant)
+        except Rejected as first_error:
+            roles = sorted({role for rule in policy.rules for role in rule.subject_roles} - {target_role})
+            approvals = []
+            for role in roles:
+                try:
+                    approvals.append(self._policy_approval(policy, role, grant))
+                except Rejected:
+                    continue
+            if not approvals:
+                raise first_error
+            return any(approvals)
 
     def validate_handoff(self, intent: HandoffIntent, *, context):
         return self.validate_handoff_payload(intent.model_dump(), context=context)

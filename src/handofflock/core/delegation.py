@@ -147,8 +147,10 @@ class Delegation:
                 or any(matches_boundary(grant, item) for item in parent.denies)
             ):
                 return None
+        # Denies are passed as objects: dumping a frozenset of models yields unhashable dicts.
         return Scope(
-            **parent.model_dump(exclude={"scope_id", "role", "grants"}),
+            **parent.model_dump(exclude={"scope_id", "role", "grants", "denies"}),
+            denies=parent.denies,
             scope_id=f"scope_{self._id_factory()}", role=target_role, grants=requested,
         )
 

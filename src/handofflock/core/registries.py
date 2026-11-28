@@ -1,5 +1,6 @@
 """Trusted catalog entries used when resolving agent requests."""
 
+from threading import RLock
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -35,10 +36,28 @@ class Tool(StrictModel):
 
 
 class Registry:
+    """Trusted catalog. Every change bumps ``version`` so gateways can detect it."""
+
     def __init__(self, *, resources=(), recipients=(), tools=()):
         self._resources = self._index(resources, "resource_id")
         self._recipients = self._index(recipients, "recipient_id")
         self._tools = self._index(tools, "tool_id")
+        self._lock = RLock()
+        self._version = 1
+
+    @property
+    def version(self) -> int:
+        with self._lock:
+            return self._version
+
+    def set_enabled(self, kind: Literal["resource", "recipient", "tool"], identifier, enabled: bool):
+        """Trusted administrative change, e.g. disabling a recipient after a decision."""
+        table = {"resource": self._resources, "recipient": self._recipients, "tool": self._tools}[kind]
+        with self._lock:
+            if identifier not in table:
+                raise KeyError(identifier)
+            table[identifier] = table[identifier].model_copy(update={"enabled": bool(enabled)})
+            self._version += 1
 
     @staticmethod
     def _index(entries, identity):
