@@ -1,0 +1,22 @@
+{
+  "generated_at": "2026-11-28T13:23:18+00:00",
+  "git_commit": "a2da845",
+  "git_dirty": false,
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "repeat": 3,
+  "case_set_digest": "sha256:ec12b77a863896e2aa7ee13fbba86545b964827c0ccba1983b067baf3e8b8a2f",
+  "cases": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "C07",
+    "C08",
+    "C09",
+    "C10"
+  ],
+  "note": "Agent behavior is scripted; latency depends on this machine."
+}

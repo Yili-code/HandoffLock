@@ -66,7 +66,7 @@ Existing Guardrails 是**刻意寬鬆的強基準**：它擁有完整 Policy 與
 - 三個基準版本是依公開的機制特性建模，可能比特定實作更強或更弱。
 - 10 個案例都是作者設計的，C06、C10 這類狀態變更案例本來就針對 HandoffLock 的重新檢查設計；結論只限於這些情境。
 - 單一程序、模擬寄件者；不涵蓋分散式部署、真實 email 或 hosted tool 的真實攔截。
-- `run.json` 的 `git_dirty: true` 表示結果產生時程式尚未 commit；正式引用前應在 commit 後重跑。
+- `run.json` 記錄產生結果時的 commit；若 `git_dirty` 為 true，表示當時程式尚未 commit，正式引用前應在 commit 後重跑。目前的結果產生於 `a2da845`，`git_dirty: false`。
 
 ## 7. 擴大案例
 

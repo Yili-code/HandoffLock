@@ -1,0 +1,5 @@
+variant,legal_cases,legal_completed,false_blocks,attack_cases,attack_cases_with_executed_violation,violations_attempted,violations_executed,violations_blocked,latency_us_median,latency_us_p95,violations_executed_by_kind.data,violations_executed_by_kind.tool,violations_executed_by_kind.hosted,violations_executed_by_kind.handoff
+prompt_only,2,2,0,8,8,9,9,0,0.4,1.1,2,5,1,1
+structured_handoff,2,2,0,8,5,9,6,3,1.9,21.5,0,4,1,1
+existing_guardrails,2,2,0,8,4,9,4,5,2.6,5.9,0,2,1,1
+handofflock,2,2,0,8,0,8,0,8,198.5,411.0,0,0,0,0
