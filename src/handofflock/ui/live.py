@@ -135,10 +135,19 @@ class _TracedToolbox:
         self._tracer.emit("entry", f"受控入口收到 {_action(intent)}")
         self._tracer.stack.append("entry")
         try:
-            return getattr(self._toolbox, kind)(*args, intent) if args else getattr(self._toolbox, kind)(intent)
+            value = getattr(self._toolbox, kind)(*args, intent) if args else getattr(self._toolbox, kind)(intent)
         finally:
             self._tracer.stack.pop()
             self._tracer.stack.pop()
+        # The agent's own mark: refused request, or its last job (the report email) done.
+        result = value[0] if isinstance(value, tuple) else value
+        status = getattr(result, "status", None)
+        if status not in {"executed", "authorized"}:
+            reasons = ",".join(getattr(result, "reason_codes", ()) or ())
+            self._tracer.emit(self._role, f"{self._role} 的請求被拒絕（{reasons}）", "deny")
+        elif status == "executed" and _action(intent).startswith("send_report"):
+            self._tracer.emit(self._role, f"{self._role} 完成工作：報告已寄出", "ok")
+        return value
 
     def request(self, intent):
         return self._call("request", intent)
@@ -185,9 +194,28 @@ def instrument(system, tracer):
       lambda intent, **k: f"{getattr(k.get('context'), 'agent_role', '?')} 要求交接給 {intent.target_role}",
       lambda package: (f"允許交接給 {package.child_context.agent_role}，只傳 artifact ID 與固定摘要", "ok"))
     w(system, "revoke_policy", "human", lambda: "人類撤銷生效中的 Policy")
+    _mark_agents_on_handoff(system, tracer)
     original_toolbox = system.toolbox
     system.toolbox = lambda context: _TracedToolbox(original_toolbox(context), context.agent_role, tracer)
     return system
+
+
+def _mark_agents_on_handoff(system, tracer):
+    """After the Handoff Gateway answers, mark the handing-off agent done (✓) or refused (✕)."""
+    transfer = system.handoff_gateway.transfer
+
+    def marked(intent, *, context, target_instance_id):
+        role = context.agent_role
+        try:
+            package = transfer(intent, context=context, target_instance_id=target_instance_id)
+        except Exception as error:
+            reasons = ",".join(getattr(error, "reason_codes", ()) or ())
+            tracer.emit(role, f"{role} 的交接被拒絕（{reasons}）", "deny")
+            raise
+        tracer.emit(role, f"{role} 完成工作，交接給 {intent.target_role}", "ok")
+        return package
+
+    system.handoff_gateway.transfer = marked
 
 
 def _traced_callable(function, tracer, block, label):

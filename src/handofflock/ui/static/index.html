@@ -139,7 +139,7 @@
       <h2>HandoffLock 架構：系統跑到哪裡，哪個元件就亮起來</h2>
       <p class="hint">按「開始」後，系統會真的執行一次流程，並記錄每一次呼叫經過哪個元件；圖上依實際順序亮起。
         <b class="k-focus">深藍</b>＝正在處理、<b class="k-path">淺藍</b>＝在這次呼叫的路徑上、<b class="k-ok">綠框 ✓</b>＝允許、<b class="k-deny">紅框 ✕</b>＝拒絕；
-        跑完後，這次有用到的元件會保留<b class="k-path">淺藍底</b>。Agent 只送出請求、不做判斷，所以不會有 ✓／✕。</p>
+        跑完後，這次有用到的元件會保留<b class="k-path">淺藍底</b>。Agent 的 ✓＝完成自己的工作（交接成功或報告寄出），✕＝它的請求或交接被拒絕。</p>
       <div class="row arch-controls">
         <label>執行者 <select id="arch-source">
           <option value="scripted">固定腳本 Agent</option>

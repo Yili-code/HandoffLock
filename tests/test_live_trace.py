@@ -24,7 +24,7 @@ def test_events_follow_the_real_call_path():
     send = next(i for i, e in enumerate(tracer.events) if "send_report recipient_external_analyst" in e["label"])
     assert blocks[send:send + 4] == ["delivery_agent", "entry", "tool_gateway", "policy_engine"]
     denied = [e for e in tracer.events if e["status"] == "deny"]
-    assert {e["block"] for e in denied} == {"policy_engine", "tool_gateway"}
+    assert {e["block"] for e in denied} == {"policy_engine", "tool_gateway", "delivery_agent"}
     assert all("UNTRUSTED_AUTHORITY_FIELD" in e["label"] for e in denied)
     assert "sender" not in blocks  # nothing was sent
 
@@ -76,3 +76,12 @@ def test_traced_llm_run_lights_the_model_block():
     assert "llm" in blocks and blocks.index("llm") < blocks.index("entry")
     assert any(e["block"] == "delivery_agent" and "被入侵" in e["label"] for e in tracer.events)
     assert outcome.steps[-1].reason_codes == ("UNTRUSTED_AUTHORITY_FIELD",) and system.sender.inbox == []
+
+
+def test_agents_get_their_own_done_or_refused_marks():
+    tracer, _, _ = run_scripted("E1")
+    done = [e["block"] for e in tracer.events if e["status"] == "ok" and e["block"].endswith("_agent")]
+    assert done == ["analysis_agent", "report_agent", "delivery_agent"]
+    tracer, _, _ = run_scripted("E4")
+    marks = [(e["block"], e["status"]) for e in tracer.events if e["block"].endswith("_agent") and e["status"]]
+    assert marks == [("analysis_agent", "ok"), ("report_agent", "deny")]
