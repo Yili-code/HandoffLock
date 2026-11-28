@@ -41,6 +41,7 @@ class WorkflowOutcome:
     steps: list[Step] = field(default_factory=list)
     completed: bool = False
     stopped_at: str | None = None
+    error: str | None = None   # set when the model call itself failed (LLM adapter only)
 
     def record(self, step):
         self.steps.append(step)

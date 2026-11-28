@@ -7,6 +7,7 @@ send that signature back. No network access or API key is used.
 
 import json
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -62,6 +63,11 @@ def gemini_stub():
                         return self._reply(400, {"error": {"message": "missing thought_signature"}})
             turn = turns.pop(0) if turns else "done"
             number = len(requests)
+            if isinstance(turn, tuple) and turn[0] == "http_error":
+                return self._reply(turn[1], {"error": {"code": turn[1], "message": "Resource has been exhausted"}})
+            if isinstance(turn, tuple) and turn[0] == "sleep":
+                time.sleep(turn[1])
+                turn = "done"
             if isinstance(turn, str):
                 message, finish = {"role": "assistant", "content": turn}, "stop"
             else:
@@ -86,7 +92,11 @@ def gemini_stub():
             self.end_headers()
             self.wfile.write(data)
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    class QuietServer(ThreadingHTTPServer):
+        def handle_error(self, request, client_address):  # client gave up on a slow reply
+            pass
+
+    server = QuietServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{server.server_address[1]}/v1beta/openai/", turns, requests
     server.shutdown()
@@ -147,3 +157,38 @@ def test_gemini_needs_its_own_key(monkeypatch):
     with pytest.raises(ValueError):
         make_model("other")
     assert make_model("openai") == "gpt-4.1-mini"
+
+
+def test_progress_lines_show_each_agent_model_call_and_request(gemini_stub):
+    base_url, turns, _ = gemini_stub
+    turns.extend(LEGAL_TURNS)
+    lines = []
+    outcome, _ = run_llm_workflow(model=gemini(base_url), progress=lines.append)
+    assert outcome.completed
+    text = "\n".join(lines)
+    for expected in ("▶ analysis_agent 開始", "▶ report_agent 開始", "▶ delivery_agent 開始",
+                     "詢問模型（第 1 次）", "模型回應", "請求 aggregate：允許並執行",
+                     "Handoff Gateway 允許交接給 report_agent", "請求 send_report：允許並執行"):
+        assert expected in text, expected
+
+
+def test_rate_limit_stops_with_a_clear_error_and_no_email(gemini_stub):
+    base_url, turns, requests = gemini_stub
+    turns.extend([("http_error", 429), ("http_error", 429)])
+    lines = []
+    outcome, system = run_llm_workflow(model=gemini(base_url), progress=lines.append)
+    assert not outcome.completed and outcome.stopped_at == "analysis_agent"
+    assert "HTTP 429" in outcome.error and "free tier" in outcome.error
+    assert "test-key-not-real" not in outcome.error
+    assert system.sender.inbox == [] and len(requests) == 2  # one try + one retry
+    assert any("模型呼叫失敗" in line for line in lines)
+
+
+def test_slow_model_times_out_instead_of_hanging(gemini_stub):
+    base_url, turns, _ = gemini_stub
+    turns.extend([("sleep", 3), ("sleep", 3)])
+    started = time.monotonic()
+    outcome, system = run_llm_workflow(model=make_model("gemini", api_key="test-key-not-real",
+                                                        base_url=base_url, timeout=1))
+    assert time.monotonic() - started < 10
+    assert "逾時" in outcome.error and system.sender.inbox == []

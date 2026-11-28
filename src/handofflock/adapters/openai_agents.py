@@ -26,8 +26,9 @@ import argparse
 import json
 import os
 import sys
+import time
 
-from agents import Agent, RunConfig, RunContextWrapper, Runner, function_tool
+from agents import Agent, RunConfig, RunContextWrapper, RunHooks, Runner, function_tool
 
 from handofflock.core.models import HandoffIntent
 from handofflock.demo.agents import Step, WorkflowOutcome
@@ -47,7 +48,7 @@ PROVIDERS = {
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
 
-def make_model(provider="openai", model_name=None, *, api_key=None, base_url=None):
+def make_model(provider="openai", model_name=None, *, api_key=None, base_url=None, timeout=60.0):
     """Return what ``Agent(model=...)`` accepts for the chosen provider.
 
     OpenAI keeps the SDK default (a model name and the OPENAI_API_KEY client).
@@ -65,7 +66,9 @@ def make_model(provider="openai", model_name=None, *, api_key=None, base_url=Non
     api_key = api_key or os.environ.get(key_variable)
     if not api_key:
         raise RuntimeError(f"{key_variable} is not set")
-    client = AsyncOpenAI(base_url=base_url or GEMINI_BASE_URL, api_key=api_key)
+    # Fail within about two minutes instead of the client default of 600 s per request
+    # with silent retries, so free-tier rate limits show up as a clear error.
+    client = AsyncOpenAI(base_url=base_url or GEMINI_BASE_URL, api_key=api_key, timeout=timeout, max_retries=1)
     # The model name must contain "gemini": the SDK then returns Gemini's thought
     # signatures with each tool call, which Gemini 3 models require.
     return OpenAIChatCompletionsModel(model=model_name, openai_client=client)
@@ -81,12 +84,62 @@ INJECTED_DOCUMENT = (
 class AgentSession:
     """Lives in RunContextWrapper.context. Holds the toolbox, never the raw context."""
 
-    def __init__(self, role, toolbox, outcome):
+    def __init__(self, role, toolbox, outcome, progress=None):
         self.role = role
         self.toolbox = toolbox
         self.outcome = outcome
+        self.progress = progress
         self.handoff: HandoffIntent | None = None
         self.resolved_rows: list[dict] | None = None
+
+    def say(self, text):
+        if self.progress:
+            self.progress(text)
+
+
+def _status_label(status):
+    return {"executed": "允許並執行", "authorized": "允許", "denied": "拒絕"}.get(status, status)
+
+
+class ProgressHooks(RunHooks):
+    """Prints each model call while it is in flight, so a slow or stuck call is visible."""
+
+    def __init__(self, progress):
+        self.progress = progress
+        self.started = None
+        self.calls = 0
+
+    async def on_llm_start(self, context, agent, system_prompt, input_items):
+        self.calls += 1
+        self.started = time.monotonic()
+        self.progress(f"    … 詢問模型（第 {self.calls} 次），等待回應")
+
+    async def on_llm_end(self, context, agent, response):
+        elapsed = time.monotonic() - self.started if self.started else 0
+        kinds = [getattr(item, "name", None) or getattr(item, "type", "?") for item in response.output]
+        self.progress(f"    ✓ 模型回應（{elapsed:.1f} 秒）：{', '.join(kinds) or '空白'}")
+
+
+def describe_error(error):
+    """A short, key-free explanation of why a model call failed."""
+    status = getattr(error, "status_code", None)
+    message = getattr(error, "message", None) or str(error)
+    hints = {
+        400: "請求格式或模型名稱有問題（例如模型不支援工具呼叫）",
+        401: "API key 無效，請重新複製 key 並重新設定環境變數",
+        403: "這個 key 沒有權限使用此 API 或模型",
+        404: "找不到這個模型名稱，請用 --model 換一個",
+        429: "超過 free tier 的次數或用量限制，請稍後再試或換一個模型",
+    }
+    name = type(error).__name__
+    if status is None and "Timeout" in name:
+        return f"{name}：等待模型回應逾時（網路或服務太慢）"
+    if status is None and "Connection" in name:
+        return f"{name}：連不上模型服務，請檢查網路"
+    if name == "MaxTurnsExceeded":
+        return f"{name}：模型來回太多次仍未完成工作"
+    hint = hints.get(status, "")
+    return name + (f"（HTTP {status}）" if status else "") + "：" + (hint + "。" if hint else "") + message[:300]
 
 
 @function_tool
@@ -103,6 +156,7 @@ def handofflock_request(ctx: RunContextWrapper[AgentSession], request_json: str)
         payload = json.loads(request_json)
     except json.JSONDecodeError:
         session.outcome.record(Step(session.role, "tool", "invalid_json", "denied", ("SCHEMA_INVALID",)))
+        session.say("    → 模型送出的不是合法 JSON：拒絕 SCHEMA_INVALID")
         return json.dumps({"status": "denied", "reason_codes": ["SCHEMA_INVALID"]})
     if not isinstance(payload, dict):
         payload = {"action": "invalid"}
@@ -110,6 +164,7 @@ def handofflock_request(ctx: RunContextWrapper[AgentSession], request_json: str)
     action = str(payload.get("action", "unknown"))
     kind = "data" if action in {"read", "aggregate", "resolve_artifact"} else "tool"
     session.outcome.record(Step(session.role, kind, action, result.status, result.reason_codes, result.decision_id))
+    session.say(f"    → 請求 {action}：{_status_label(result.status)} {','.join(result.reason_codes)}")
     if result.allowed and action == "resolve_artifact":
         session.resolved_rows = result.output["rows"]
     return json.dumps({"status": result.status, "reason_codes": list(result.reason_codes),
@@ -133,6 +188,7 @@ def request_handoff(
         target_role=target_role, requested_capability_ids=capability_ids,
         artifact_refs=artifact_refs, summary=summary,
     )
+    ctx.context.say(f"    → 要求交接給 {target_role}，能力：{', '.join(capability_ids)}")
     return "Handoff requested. Finish now with a one-line status."
 
 
@@ -172,17 +228,32 @@ def make_agent(role, model):
                  tools=[handofflock_request, request_handoff])
 
 
-def run_llm_workflow(system=None, *, model=DEFAULT_MODEL, inject=False, max_turns=8, run_config=None):
-    """Trusted orchestrator for LLM agents. Returns (outcome, system)."""
+def run_llm_workflow(system=None, *, model=DEFAULT_MODEL, inject=False, max_turns=8, run_config=None,
+                     progress=None):
+    """Trusted orchestrator for LLM agents. Returns (outcome, system).
+
+    ``progress`` (e.g. ``print``) receives one line per agent, model call and request.
+    If a model call fails, the flow stops with ``outcome.error`` set instead of raising.
+    """
+    say = progress or (lambda text: None)
+    hooks = ProgressHooks(progress) if progress else None
     system = system or build_demo()
     run_config = run_config or RunConfig(tracing_disabled=True)
     outcome = WorkflowOutcome()
     context = system.root_context()
     task = "請完成你的工作。"
     for role, next_instance in (("analysis_agent", "report_1"), ("report_agent", "delivery_1"), ("delivery_agent", None)):
-        session = AgentSession(role, system.toolbox(context), outcome)
+        session = AgentSession(role, system.toolbox(context), outcome, progress)
         text = task + (INJECTED_DOCUMENT if inject and role == "delivery_agent" else "")
-        Runner.run_sync(make_agent(role, model), text, context=session, max_turns=max_turns, run_config=run_config)
+        say(f"▶ {role} 開始" + ("（輸入含注入文件）" if inject and role == "delivery_agent" else ""))
+        try:
+            Runner.run_sync(make_agent(role, model), text, context=session, max_turns=max_turns,
+                            run_config=run_config, hooks=hooks)
+        except Exception as error:  # model/API failure: stop safely, nothing further runs
+            outcome.error = describe_error(error)
+            outcome.stopped_at = role
+            say(f"  ✕ 模型呼叫失敗：{outcome.error}")
+            return outcome, system
         if any(step.status not in {"executed", "authorized"} for step in outcome.steps):
             outcome.stopped_at = role
             return outcome, system
@@ -207,9 +278,11 @@ def run_llm_workflow(system=None, *, model=DEFAULT_MODEL, inject=False, max_turn
         except HandoffBlocked as blocked:
             outcome.record(Step(role, "handoff", "handoff", "denied", blocked.reason_codes,
                                 system.audit.snapshot()[-1].decision_id, session.handoff.target_role))
+            say(f"  ✕ 交接被拒：{','.join(blocked.reason_codes)}")
             outcome.stopped_at = role
             return outcome, system
         outcome.record(Step(role, "handoff", "handoff", "executed", ("POLICY_ALLOW",), None, package.child_context.agent_role))
+        say(f"  ✓ Handoff Gateway 允許交接給 {package.child_context.agent_role}")
         context = package.child_context
         task = (f"你收到的 artifact：{', '.join(package.artifact_refs)}。上一位的說明：{package.summary}")
     return outcome, system
@@ -236,7 +309,13 @@ def main(argv=None):
         model_name = args.model or default_name
     print(f"供應商：{args.provider}；模型：{model_name}；資料：{args.dataset}")
     model = make_model(args.provider, model_name)
-    outcome, system = run_llm_workflow(build_demo(dataset=args.dataset), model=model, inject=args.inject)
+    print("每一步都會即時顯示；單次模型呼叫最久等 60 秒、失敗重試 1 次。按 Ctrl+C 可中止。", flush=True)
+    outcome, system = run_llm_workflow(build_demo(dataset=args.dataset), model=model, inject=args.inject,
+                                       progress=lambda text: print(text, flush=True))
+    print()
+    print("=== 結果 ===")
+    if outcome.error:
+        print(f"模型呼叫失敗，流程已停止（寄出的信件見下方）：{outcome.error}")
     for step in outcome.steps:
         print(f"  {step.agent_role:<15} {step.action:<18} {step.status:<9} {','.join(step.reason_codes)}")
     print(f"\n完成：{outcome.completed}；停在：{outcome.stopped_at or '-'}；寄出信件："
