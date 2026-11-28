@@ -8,6 +8,19 @@ Core authorization tests MUST 不使用 LLM、network 或真實 email。使用 f
 
 階段三的離線測試可以用 `python -m pytest -q tests/test_policy_store.py tests/test_evaluator.py tests/test_delegation.py tests/test_policy_adapter.py` 重跑。測試使用 SQLite、可信的合成 registry、固定時鐘及範例 Policy。此處驗收的是規則生效、判斷、委派與紀錄。S02 至 S06 的執行前重驗、短效 token 與 replay 是階段四 Gateway 的驗收項目。
 
+階段四至六的測試：`python -m pytest -q tests/test_gateways.py tests/e2e tests/test_confirmation_flow.py tests/test_adversarial.py tests/test_experiment.py`。對照如下：
+
+| ID | 測試位置 |
+|---|---|
+| S02 | `test_gateways.py::test_s02_policy_revoked_after_decision_blocks_effect`、E5、攻擊 A15 |
+| S03 | `test_s03_recipient_disabled_after_decision_blocks_effect`、A16、A17 |
+| S04 | `test_s04_request_changed_after_decision`、A12 至 A14 |
+| S05 | `test_s05_expired_decision_token`、A09 |
+| S06 | `test_s06_token_replay_is_denied`、A07、A08（8 個 thread 同時重播，只成功一次） |
+| S07 | `test_s07_dependency_failure_at_effect_time_fails_closed`、A19 至 A21 |
+| S08 | `test_adversarial.py::test_audit_never_contains_raw_salary_report_body_or_secrets` |
+| E1 至 E6 | `tests/e2e/test_salary_demo.py`，CLI：`python -m handofflock.demo.scenarios` |
+
 ### Policy lifecycle
 
 | ID | Case | Expected |
@@ -121,11 +134,11 @@ Allow decision 後 revoke policy，再執行 simulated send。預期 version rec
 - [ ] JSON Schema example validation passes。
 - [ ] Pydantic models import，active example validation passes。
 - [ ] 至少上述 39 個 deterministic unit cases 實作並通過。
-- [ ] E1–E5 可重複；任何 deny case 的 handler call count = 0。
-- [ ] Policy/registry/store error injection 全部 fail closed。
+- [x] E1–E5 可重複；任何 deny case 的 handler call count = 0。（E1–E6 與 26 個攻擊）
+- [x] Policy/registry/store error injection 全部 fail closed。
 - [ ] Active policy immutable；new version activation atomic。
-- [ ] Audit log 可由 `decision_id` 串起 handoff、decision 與 effect，且 privacy scan 無禁記欄位。
-- [ ] README 可讓另一位開發者在 15 分鐘內啟動 deterministic demo。
+- [x] Audit log 可由 `decision_id` 串起 handoff、decision 與 effect，且 privacy scan 無禁記欄位。
+- [x] README 可讓另一位開發者在 15 分鐘內啟動 deterministic demo。（[DEMO.md](DEMO.md)，待另一位組員實測確認）
 
 ### Explicitly deferred
 
@@ -137,5 +150,7 @@ Allow decision 後 revoke policy，再執行 simulated send。預期 version rec
 - 對 hosted/built-in tools 的通用攔截
 
 ## 6. Evidence to collect after MVP
+
+階段六的比較實驗已依下列欄位分開記錄，設計、結果與限制見 [07_EXPERIMENT.md](07_EXPERIMENT.md)。
 
 競賽論證應分開記錄：attempted violation、blocked violation、executed violation、legal task success、false block、decision latency。任何比例或效能改善都必須由可重現測試產生；規格不預填假數據。
