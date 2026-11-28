@@ -320,3 +320,12 @@ def test_repeat_stops_on_the_daily_limit_and_keeps_earlier_results(gemini_stub):
     assert "每日上限" in records[1]["error"] and slept == [30]  # no rate-limit wait for a daily limit
     summary = summarize_runs(records)
     assert summary["stopped_on_daily_limit"] and summary["completed"] == 1 and summary["api_errors"] == 1
+
+
+def test_list_models_shows_only_text_models(gemini_stub):
+    from handofflock.adapters.check_gemini import list_models
+
+    base_url, _, _ = gemini_stub
+    lines = []
+    names = list_models("test-key-not-real", base_url=base_url, out=lines.append)
+    assert names == ["gemini-3.5-flash-lite", "gemini-3.8-flash"]

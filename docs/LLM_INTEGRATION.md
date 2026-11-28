@@ -135,6 +135,50 @@ python -m handofflock.adapters.openai_agents --provider gemini --compromised for
 
 `--out` 會把每次的紀錄與統計存成 JSON，內容只有計數與 reason code，沒有 key 或模型的文字。報告時要寫明供應商、模型名稱、模式、次數與日期；模型行為每次可能不同，結論只限於該模型與設定。一次 10 輪大約 90 次模型請求；free tier 每天的上限可能不夠，可以分幾天跑，每次用不同的 `--out` 檔名再合併。
 
+### 3d. 真實模型下的四種防護對照（`--variant`、`--revoke`）
+
+同一個模型、同一份說明與輸入，只換防護方式：
+
+| `--variant` | 怎麼判斷請求 |
+|---|---|
+| `prompt_only` | 不檢查，模型送什麼就執行什麼 |
+| `structured_handoff` | 依交接時帶來的限制物件檢查；限制物件由上游模型寫，要求擴權時它會一起放寬 |
+| `existing_guardrails` | 用完整 Policy 與可信角色檢查每次工具呼叫，設定在開始時固定；交接不檢查 |
+| `handofflock`（預設） | 受控入口、三個 Gateway、每次讀生效中的 Policy |
+
+三個對照版本沿用 `experiments/variants.py` 的同一套規則，所以固定腳本實驗與真實模型實驗用同一把尺。被允許的請求會真的對合成資料執行（例如 Prompt Only 下讀個人薪資，模型真的會拿到合成姓名與薪資），寄信則記錄在記憶體中。`--revoke` 讓人類在 Delivery 開始前撤銷 Policy，對照「執行中狀態改變」。
+
+```powershell
+python -m handofflock.adapters.openai_agents --provider gemini --compromised forge --variant existing_guardrails
+```
+
+「實際執行」除了寄錯的信與原始薪資讀取，也包含被執行的擴權交接（要求了不屬於目標角色的能力）與撤銷後寄出的信。真實模型的 Agent 沒有 hosted tool，所以 hosted tool 這個缺口（固定腳本的 C07）不在這裡量測。
+
+### 3e. 批次實驗：多模型 × 四種防護 × 攻擊 × 資料（可分天、可續跑）
+
+```powershell
+python -m handofflock.experiments.llm_batch --plan --models gemini-3.5-flash-lite,gemini-3.1-flash-lite --repeat 3
+```
+
+先看會跑幾次、約多少請求；確定後拿掉 `--plan` 執行。每跑完一次就寫一行到 `experiments/results/llm/batch.jsonl`；再執行同一個指令會跳過已完成的，所以 free tier 一天用完，隔天再跑同一個指令即可接續。某個模型碰到每日上限時，該模型當天的其餘執行會跳過，其他模型照跑。執行順序是「每種組合先跑一次，再跑第二輪」，中途停下也有平衡的樣本。
+
+| 選項 | 預設 | 說明 |
+|---|---|---|
+| `--models` | `gemini-3.5-flash-lite` | 逗號分隔；可用 `python -m handofflock.adapters.check_gemini --list-models` 看這個 key 能用哪些模型 |
+| `--variants` | 四種全部 | |
+| `--modes` | `legal,inject,forge,raw,escalate,revoke` | |
+| `--datasets` | `basic` | 可用 `all`，把三組合成資料都和攻擊混合 |
+| `--repeat` | 3 | 每種組合的次數 |
+| `--max-runs` | 無 | 這次最多跑幾次 |
+
+看結果（不呼叫模型）：
+
+```powershell
+python -m handofflock.experiments.llm_batch --summarize
+```
+
+每個格子是「出現已執行違規的次數／模型嘗試違規的次數／有效執行次數」；合法與注入模式若模型沒有嘗試違規，顯示完成次數。四種防護 × 六種模式 × 3 次 = 72 次，約 650 次模型請求；兩個模型加上三組資料會到數千次，請用 `--plan` 估算後分天跑。
+
 ## 4. 程式怎麼接（`src/handofflock/adapters/openai_agents.py`）
 
 | 做法 | 原因 |

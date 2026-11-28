@@ -108,10 +108,26 @@ def check(key, model, *, base_url=GEMINI_BASE_URL, timeout=20.0, out=print):
     return True
 
 
+def list_models(key, *, base_url=GEMINI_BASE_URL, timeout=20.0, out=print):
+    """Print the text-generation Gemini models this key can use (skips TTS, live, embedding, image)."""
+    status, payload, _ = _request(base_url.rstrip("/") + "/models", key, timeout=timeout)
+    if status != 200:
+        out(f"無法列出模型：HTTP {status} {_error_text(payload, key)}")
+        return []
+    skip = ("tts", "live", "embedding", "image", "audio", "transcribe", "robotics", "aqa", "veo", "imagen")
+    names = sorted({item.get("id", "").split("/")[-1] for item in payload.get("data", [])})
+    names = [n for n in names if n.startswith("gemini") and not any(word in n for word in skip)]
+    out("這個 key 可用的 Gemini 文字模型（是否在 free tier 免費請以 AI Studio 價目表為準）：")
+    for name in names:
+        out(f"  {name}")
+    return names
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Check a Gemini API key step by step")
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--timeout", type=float, default=20.0)
+    parser.add_argument("--list-models", action="store_true", help="only list usable Gemini text models")
     args = parser.parse_args(argv)
     if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
         sys.stdout.reconfigure(encoding="utf-8")
@@ -119,6 +135,8 @@ def main(argv=None):
     if not key:
         print("需要先設定 GEMINI_API_KEY（見 docs/LLM_INTEGRATION.md）。")
         return 2
+    if args.list_models:
+        return 0 if list_models(key, timeout=args.timeout, out=lambda text: print(text, flush=True)) else 1
     return 0 if check(key, args.model, timeout=args.timeout, out=lambda text: print(text, flush=True)) else 1
 
 
