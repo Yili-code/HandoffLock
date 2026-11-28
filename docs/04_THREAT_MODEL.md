@@ -39,14 +39,16 @@
 
 安全主張成立前，以下每項必須為真：
 
-- [ ] Agent process 沒有 raw database credential。
-- [ ] Agent process 沒有 email/HTTP side-effect credential。
-- [ ] 所有可讀 resource 都由 Resource Registry 登錄。
-- [ ] 所有具副作用 handler 都只能由 Tool Gateway import/call。
-- [ ] SDK hosted/built-in tools 沒有等價旁路能力。
-- [ ] Handoff receiving agent 只能 resolve child scope 允許的 artifact。
-- [ ] Approval endpoint 不在 Agent tool list 中。
-- [ ] Policy/registry storage failure 時沒有 permissive fallback。
+- [x] Agent process 沒有 raw database credential。（Demo：Agent 只拿到 `AgentToolbox`；`test_agents_receive_one_tool_and_no_handler_references`）
+- [x] Agent process 沒有 email/HTTP side-effect credential。（寄件需要只綁在 Tool Gateway 的 `SenderKey`；攻擊 A25）
+- [x] 所有可讀 resource 都由 Resource Registry 登錄。（未登錄 ID 一律 `REGISTRY_ENTRY_UNKNOWN`；A22）
+- [x] 所有具副作用 handler 都只能由 Tool Gateway import/call。（`test_agent_module_does_not_import_handlers_stores_or_sender`）
+- [x] SDK hosted/built-in tools 沒有等價旁路能力。（Agent 的 tool list 只有 `handofflock_request`；Demo 未接 SDK）
+- [x] Handoff receiving agent 只能 resolve child scope 允許的 artifact。（E4、A26、`test_handoff_of_unproduced_artifact_is_blocked`）
+- [x] Approval endpoint 不在 Agent tool list 中。（`ConfirmationService` 不經 toolbox 暴露）
+- [x] Policy/registry storage failure 時沒有 permissive fallback。（S07、A19 至 A21）
+
+勾選範圍是階段四的單一程序 Demo。Agent 與 Gateway 在同一個 Python 程序內，隔離靠「只交出 `AgentToolbox` 物件」，不是作業系統或網路邊界；能執行任意 Python 的程式碼仍可讀取私有屬性繞過。MVP 的前提是 Agent 只輸出 JSON intent，不執行任意程式碼。接上 OpenAI Agents SDK 或拆成多服務後，這份清單必須重新逐項確認。
 
 若任一項不成立，Demo 只能說「部分路徑有 policy checks」，不能宣稱 enforcement framework 已建立完整安全邊界。
 
