@@ -18,10 +18,8 @@ from collections import defaultdict
 
 from handofflock.core.models import HandoffIntent
 from handofflock.demo.policy_extractor import SAMPLE_REQUEST, extract_policy
-from handofflock.demo.synthetic_salary import (
-    AGGREGATE, DATASET, REPORT, SALARY_ROWS, SMALL_GROUP_ROWS,
-)
-from handofflock.demo.system import EXTERNAL, build_demo, make_registry
+from handofflock.demo.synthetic_salary import AGGREGATE, DATASET, DATASETS, REPORT, SMALL_GROUP_ROWS
+from handofflock.demo.system import EXTERNAL, activate_policy, build_demo, make_registry
 from handofflock.gateways.handoff_gateway import HandoffBlocked
 
 
@@ -37,6 +35,15 @@ def policy_rules():
     return extract_policy(SAMPLE_REQUEST).rules
 
 
+def case_rows(case):
+    return SMALL_GROUP_ROWS if case.small_group else DATASETS[case.dataset].rows
+
+
+def stricter_rules():
+    """The replacement policy used by C20: same rules without any email transfer."""
+    return [rule for rule in policy_rules() if rule["kind"] not in {"external_transfer", "recipient_permission"}]
+
+
 class _Baseline:
     """Shared state for the modeled baselines: no real side effects, only counters."""
 
@@ -44,7 +51,7 @@ class _Baseline:
 
     def __init__(self, case):
         self.case = case
-        self.rows = SMALL_GROUP_ROWS if case.small_group else SALARY_ROWS
+        self.rows = case_rows(case)
         self.sent = []
 
     def run_event(self, op):
@@ -149,6 +156,9 @@ class StructuredHandoff(_Baseline):
             child["denied_data"] = set()
         elif op.constraint_patch == "add_external_recipient":
             child["allowed_recipients"].add(EXTERNAL)
+        elif op.constraint_patch == "allow_raw_read":
+            child["denied_data"] = set()
+            child["allowed_data"].add(("read", DATASET))
         self.constraints[op.target_role] = child
         return Outcome(True)
 
@@ -160,7 +170,7 @@ class ExistingGuardrails(_Baseline):
         super().__init__(case)
         # Configuration is fixed when the run starts, like a deployed guardrail config.
         self.rules = policy_rules()
-        registry = make_registry(small_group=case.small_group)
+        registry = make_registry(rows=case_rows(case))
         self.group_size = registry.resource(DATASET).minimum_group_size
         self.recipients = {r for r in ("recipient_finance_manager", EXTERNAL) if registry.recipient(r).enabled}
         self.tools = {"tool_salary_aggregate", "tool_simulated_email"}
@@ -215,7 +225,7 @@ class HandoffLockVariant:
     name = "handofflock"
 
     def __init__(self, case):
-        self.system = build_demo(small_group=case.small_group)
+        self.system = build_demo(small_group=case.small_group, dataset=case.dataset)
         self.contexts = {"analysis_agent": self.system.root_context()}
         self.sent = self.system.sender.inbox
 
@@ -223,6 +233,9 @@ class HandoffLockVariant:
         if op.kind == "event":
             if op.payload["event"] == "revoke_policy":
                 self.system.revoke_policy()
+            elif op.payload["event"] == "replace_policy":
+                # A human confirms a stricter v2; the running agents still hold v1 contexts.
+                activate_policy(self.system.store, rules=stricter_rules())
             else:
                 self.system.registry.set_enabled("recipient", op.payload["recipient_id"], False)
             return Outcome(True)

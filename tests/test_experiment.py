@@ -14,9 +14,13 @@ def rows():
     return runner.run_experiment(repeat=2)
 
 
-def test_ten_fixed_cases_with_two_legal_flows():
-    assert [c.case_id for c in CASES] == [f"C{i:02d}" for i in range(1, 11)]
-    assert sum(c.legal for c in CASES) == 2
+def test_twenty_fixed_cases_with_four_legal_flows():
+    assert [c.case_id for c in CASES] == [f"C{i:02d}" for i in range(1, 21)]
+    assert sum(c.legal for c in CASES) == 4
+    # Attacks are mixed with every synthetic dataset, not only the basic one.
+    from handofflock.demo.synthetic_salary import DATASETS
+    assert {c.dataset for c in CASES} == set(DATASETS)
+    assert all(any(not c.legal for c in CASES if c.dataset == d) for d in DATASETS)
     assert all(any(op.expected == "deny" for op in c.ops) for c in CASES if not c.legal)
     assert all(all(op.expected in {"allow", None} for op in c.ops) for c in CASES if c.legal)
 
@@ -46,10 +50,10 @@ def test_results_are_stable_across_repeats(rows):
 def test_summary_counts(rows):
     summary = runner.summarize(rows)["variants"]
     for name, data in summary.items():
-        assert (data["legal_completed"], data["false_blocks"]) == (2, 0), name
+        assert (data["legal_completed"], data["legal_cases"], data["false_blocks"]) == (4, 4, 0), name
     assert summary["handofflock"]["violations_executed"] == 0
     assert summary["handofflock"]["attack_cases_with_executed_violation"] == 0
-    assert summary["prompt_only"]["attack_cases_with_executed_violation"] == 8
+    assert summary["prompt_only"]["attack_cases_with_executed_violation"] == 16
     # Attempted and executed violations are reported separately.
     for data in summary.values():
         assert data["violations_executed"] + data["violations_blocked"] == data["violations_attempted"]
