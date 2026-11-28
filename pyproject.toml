@@ -10,6 +10,8 @@ dependencies = ["pydantic>=2,<3"]
 
 [project.optional-dependencies]
 test = ["jsonschema>=4.18,<5", "pytest>=8,<10"]
+# Optional: run the three agents with a real LLM (docs/LLM_INTEGRATION.md).
+llm = ["openai-agents==0.26.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -18,3 +20,6 @@ include = ["handofflock*"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+"handofflock.ui" = ["static/*.html"]

@@ -42,6 +42,9 @@ HandoffLock 是一個 **Multi-Agent Policy Enforcement Framework**。它把自�
 | [`docs/04_THREAT_MODEL.md`](docs/04_THREAT_MODEL.md) | 威脅、控制、剩餘風險與安全邊界 |
 | [`docs/05_TEST_AND_ACCEPTANCE.md`](docs/05_TEST_AND_ACCEPTANCE.md) | 測試矩陣、fixtures 與 MVP 驗收標準 |
 | [`docs/06_DEVELOPMENT_PLAN.md`](docs/06_DEVELOPMENT_PLAN.md) | 兩人兩天分工、檔案 ownership、Issues 與整合順序 |
+| [`docs/07_EXPERIMENT.md`](docs/07_EXPERIMENT.md) | 四版本比較實驗的設計、結果與限制 |
+| [`docs/DEMO.md`](docs/DEMO.md) | Demo 操作手冊：安裝、網頁介面、E1-E6、攻擊測試、比較實驗 |
+| [`docs/LLM_INTEGRATION.md`](docs/LLM_INTEGRATION.md) | 把固定腳本 Agent 換成真正 LLM 的步驟與設計 |
 | [`schemas/policy.schema.json`](schemas/policy.schema.json) | 可機器驗證的 Policy JSON Schema Draft 2020-12 |
 | [`src/handofflock/core/models.py`](src/handofflock/core/models.py) | Policy v1 模型及 A/B 共用的 Python 檢查介面 |
 | [`examples/active-policy.json`](examples/active-policy.json) | 企業薪資 Demo 的 active policy 範例 |
@@ -52,6 +55,16 @@ HandoffLock 是一個 **Multi-Agent Policy Enforcement Framework**。它把自�
 階段一可用 `python -m pytest -q tests/test_mock_policy_connection.py` 重跑串接範例。測試用 `MockPolicyChecks` 讀取同一份 `examples/check-io.json`，確認假交接與假寄送檢查能接在一起。兩關都允許時才呼叫模擬寄送，任何一關拒絕就停止。假服務只回放範例中相符的請求與可信 context；未列出的組合會報錯。範例中的時間與 digest 為固定示意值，供測試資料格式使用。
 
 階段二的 Agent baseline 可在安裝套件後離線重跑。執行 `python -m handofflock.demo.baseline`，會輸出正常流程與交接漏掉限制的兩組紀錄。Agent 行為由程式固定，以合成資料重現問題。 [案例與紀錄說明](docs/05_TEST_AND_ACCEPTANCE.md#stage-2-baseline)
+
+階段四把三個 Agent 接上 Gateway。Agent 只拿到一個受控入口 `AgentToolbox`，資料讀取走 Data Gateway，寄送走 Tool Gateway（短效、單次使用、綁定 request digest 的 decision token，副作用前重新檢查），交接走 Handoff Gateway。`python -m handofflock.demo.scenarios` 重跑 E1 至 E6，`python -m handofflock.demo.confirm_ui` 示範人工確認後才啟用 Policy。
+
+階段五的 `python -m handofflock.demo.attacks` 執行 26 個攻擊（身分偽造、token 重播、request 竄改、決策後狀態改變、store 故障、旁路），每個都有預期 reason code，拒絕時 handler 呼叫數為 0。
+
+階段六的 `python -m handofflock.experiments.runner` 用同一批 10 個案例比較 Prompt Only、Structured Handoff、Existing Guardrails 與 HandoffLock，原始紀錄、摘要與圖表寫在 `experiments/results/latest/`，`--verify` 可檢查圖表與摘要是否都由原始紀錄算出。 [實驗設計與限制](docs/07_EXPERIMENT.md)
+
+網頁介面：`python -m handofflock.ui.server`（只在本機 127.0.0.1 執行）。獨立資料檢查：`python -m handofflock.experiments.independent_check`。改用真正的 LLM（OpenAI Agents SDK）：`pip install -e ".[llm]"` 後見 [docs/LLM_INTEGRATION.md](docs/LLM_INTEGRATION.md)。
+
+**完整操作步驟見 [docs/DEMO.md](docs/DEMO.md)。**
 
 ## 建議 repository layout
 
@@ -65,12 +78,16 @@ handofflock/
 │  │  ├─ delegation.py
 │  │  └─ audit.py
 │  ├─ gateways/
+│  │  ├─ entry.py            # AgentToolbox：Agent 唯一拿到的工具
 │  │  ├─ data_gateway.py
 │  │  ├─ handoff_gateway.py
-│  │  └─ tool_gateway.py
-│  ├─ adapters/openai_agents.py
-│  └─ api/
-├─ demo/
+│  │  ├─ tool_gateway.py
+│  │  └─ tokens.py           # 單次使用 decision token
+│  ├─ adapters/             # policy_adapter、openai_agents（LLM，選用）
+│  ├─ ui/                   # 本機網頁介面
+│  ├─ demo/                  # 合成資料、Agent、確認 UI、E1-E6、攻擊測試
+│  └─ experiments/           # 四版本比較實驗
+├─ experiments/results/      # 實驗原始紀錄與圖表
 ├─ tests/
 ├─ schemas/
 └─ docs/

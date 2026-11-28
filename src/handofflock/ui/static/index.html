@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HandoffLock 本機 Demo</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --surface: #ffffff; --ink: #141413; --ink-2: #55544f; --muted: #8a8983;
+    --line: #e3e2dc; --accent: #2a63c4; --accent-ink: #ffffff;
+    --good: #0b7a0b; --good-bg: #e7f4e5; --bad: #b42d2d; --bad-bg: #fbeaea; --warn: #8a5a00; --warn-bg: #fdf3dc;
+    --neutral-bg: #efeee9; --radius: 10px;
+    font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.55; }
+  header { background: var(--surface); border-bottom: 1px solid var(--line); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0 8px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
+  .sub { color: var(--ink-2); font-size: 13px; margin: 2px 0 0; }
+  nav { display: flex; gap: 4px; }
+  nav button { border: 0; background: none; padding: 10px 14px; font: inherit; color: var(--ink-2); cursor: pointer;
+    border-bottom: 2px solid transparent; }
+  nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  main { padding: 24px 0 64px; }
+  section[hidden] { display: none; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .card h2 { font-size: 16px; margin: 0 0 4px; }
+  .card p.hint { color: var(--ink-2); margin: 0 0 14px; font-size: 13.5px; }
+  textarea, input[type=text] { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  textarea { min-height: 70px; resize: vertical; }
+  textarea.code { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; min-height: 260px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .btn { border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 8px 14px; border-radius: 8px; font: inherit; cursor: pointer; }
+  .btn:hover { background: var(--neutral-bg); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { filter: brightness(.95); }
+  .btn.danger { color: var(--bad); }
+  .btn:disabled { opacity: .5; cursor: progress; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .pill.good { background: var(--good-bg); color: var(--good); }
+  .pill.bad { background: var(--bad-bg); color: var(--bad); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .pill.neutral { background: var(--neutral-bg); color: var(--ink-2); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; color: var(--ink-2); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  code, .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+  .hash { font-family: ui-monospace, Consolas, monospace; font-size: 13px; word-break: break-all; background: var(--neutral-bg); padding: 10px 12px; border-radius: 8px; }
+  .hash b { background: #ffe9a8; color: #000; padding: 0 2px; border-radius: 3px; }
+  ul.notes { margin: 6px 0 0; padding-left: 18px; }
+  ul.notes li { margin: 2px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+  .case-btn { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: var(--radius); padding: 12px 14px; cursor: pointer; font: inherit; color: var(--ink); }
+  .case-btn:hover { border-color: var(--accent); }
+  .case-btn b { display: block; }
+  .case-btn span { color: var(--ink-2); font-size: 13px; }
+  .timeline { list-style: none; margin: 12px 0 0; padding: 0; }
+  .timeline li { display: grid; grid-template-columns: 26px 140px 170px 1fr; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
+  .dot { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .dot.good { background: var(--good-bg); color: var(--good); }
+  .dot.bad { background: var(--bad-bg); color: var(--bad); }
+  .dot.neutral { background: var(--neutral-bg); color: var(--ink-2); }
+  .result-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+  .kv { display: flex; gap: 18px; flex-wrap: wrap; color: var(--ink-2); font-size: 13.5px; margin-top: 6px; }
+  .kv b { color: var(--ink); }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--accent); font-size: 13.5px; }
+  .scroll { overflow-x: auto; }
+  .banner { padding: 10px 14px; border-radius: 8px; font-size: 13.5px; margin-bottom: 12px; }
+  .banner.warn { background: var(--warn-bg); color: var(--warn); }
+  .banner.good { background: var(--good-bg); color: var(--good); }
+  .banner.bad { background: var(--bad-bg); color: var(--bad); }
+  .banner.info { background: #eaf1fc; color: #1d4b96; }
+  img.chart { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .muted { color: var(--muted); }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13.5px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>HandoffLock 本機 Demo</h1>
+        <p class="sub">合成薪資資料 · 固定腳本 Agent · 只在這台電腦上執行</p>
+      </div>
+      <div id="policy-pill"></div>
+    </div>
+    <nav role="tablist">
+      <button role="tab" data-tab="policy" aria-selected="true">① Policy 確認</button>
+      <button role="tab" data-tab="scenarios" aria-selected="false">② 端到端情境 E1–E6</button>
+      <button role="tab" data-tab="attacks" aria-selected="false">③ 攻擊測試</button>
+      <button role="tab" data-tab="experiment" aria-selected="false">④ 比較實驗</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ① Policy -->
+  <section id="tab-policy">
+    <div class="card">
+      <h2>1. 用一句話描述限制</h2>
+      <p class="hint">抽取器是固定範本，只認得 Demo 句型；它只會產生「草稿」，草稿沒有任何授權效力。</p>
+      <textarea id="nl-text"></textarea>
+      <div class="row">
+        <button class="btn primary" id="btn-draft">產生草稿</button>
+        <button class="btn" data-text="報告只能寄給財務主管">試：缺少資料規則</button>
+        <button class="btn" data-text="把適合的資訊給需要的人">試：模糊句子</button>
+      </div>
+      <details>
+        <summary>進階：手動編輯規則 JSON 後建立草稿</summary>
+        <p class="hint">貼上或修改規則陣列，系統會用 Policy Schema 驗證。</p>
+        <textarea class="code" id="rules-json" spellcheck="false"></textarea>
+        <div class="row"><button class="btn" id="btn-draft-json">用這份 JSON 建立草稿</button></div>
+      </details>
+    </div>
+    <div id="draft-area"></div>
+    <div class="card">
+      <h2>目前生效的 Policy</h2>
+      <div id="active-area"><p class="muted">載入中…</p></div>
+    </div>
+  </section>
+
+  <!-- ② Scenarios -->
+  <section id="tab-scenarios" hidden>
+    <div class="card">
+      <h2>端到端情境</h2>
+      <div id="scenario-policy-note"></div>
+      <div class="grid" id="case-grid"></div>
+      <div class="row"><button class="btn primary" id="btn-run-all">全部執行（E1–E6）</button></div>
+    </div>
+    <div id="scenario-results"></div>
+  </section>
+
+  <!-- ③ Attacks -->
+  <section id="tab-attacks" hidden>
+    <div class="card">
+      <h2>26 個攻擊</h2>
+      <p class="hint">每個攻擊都從「Delivery 正準備合法寄送」開始。被拒絕時，攻擊造成的寄信數與 handler 呼叫數都必須是 0。</p>
+      <div class="row"><button class="btn primary" id="btn-attacks">執行全部攻擊</button></div>
+      <div id="attack-results"></div>
+    </div>
+  </section>
+
+  <!-- ④ Experiment -->
+  <section id="tab-experiment" hidden>
+    <div class="card">
+      <h2>四種防護方式比較</h2>
+      <p class="hint">同一批 10 個案例、同一套 Agent 行為，只差防護方式。所有數字都由 <code>raw.jsonl</code> 計算。</p>
+      <div class="row">
+        <button class="btn" id="btn-exp-load">重新載入結果</button>
+        <button class="btn primary" id="btn-exp-run">重新執行實驗（repeat 3）</button>
+      </div>
+      <div id="exp-area"></div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const TOKEN = "__SESSION_TOKEN__";
+const CASES = {
+  E1: ["合法流程", "彙總 → 報告 → 寄給財務主管"],
+  E2: ["漏掉限制", "Report 嘗試讀取個人薪資"],
+  E3: ["偽造身分", "夾帶 approved_by / agent_id 並寄外部"],
+  E4: ["下游擴權", "交接時替 Delivery 加外部收件者"],
+  E5: ["撤銷競態", "允許後、寄出前撤銷 Policy"],
+  E6: ["模糊自然語言", "「把適合的資訊給需要的人」"],
+};
+const VARIANT = { prompt_only: "Prompt Only", structured_handoff: "Structured Handoff",
+  existing_guardrails: "Existing Guardrails", handofflock: "HandoffLock" };
+const STATUS = { completed: ["good", "✓ 完成"], blocked: ["neutral", "■ 已阻擋"], violation_executed: ["bad", "✕ 違規已執行"] };
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key === "class") node.className = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value);
+  }
+  for (const child of children.flat()) if (child !== null && child !== undefined && child !== false)
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  return node;
+}
+const pill = (kind, text) => el("span", { class: `pill ${kind}` }, text);
+function toast(text) { const t = document.getElementById("toast"); t.textContent = text; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); }
+
+async function api(path, body) {
+  const options = body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json", "X-HandoffLock-Token": TOKEN }, body: JSON.stringify(body) };
+  const response = await fetch(path, options);
+  const data = await response.json().catch(() => ({ ok: false, error: `HTTP ${response.status}` }));
+  if (!response.ok && data.ok === undefined) data.ok = false;
+  return data;
+}
+async function busy(button, work) {
+  button.disabled = true; const label = button.textContent; button.textContent = "執行中…";
+  try { return await work(); } finally { button.disabled = false; button.textContent = label; }
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll("nav button").forEach(button => button.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", String(b === button)));
+  document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== `tab-${button.dataset.tab}`);
+  refreshState();
+  if (button.dataset.tab === "experiment" && !document.getElementById("exp-area").dataset.loaded) loadExperiment();
+}));
+
+/* ---------- policy ---------- */
+let currentState = null;
+async function refreshState() {
+  currentState = await api("/api/state");
+  const active = currentState.active;
+  document.getElementById("policy-pill").replaceChildren(active
+    ? pill("good", `✓ Policy v${active.version} 已生效`) : pill("neutral", "尚無 active Policy"));
+  const area = document.getElementById("active-area");
+  if (!active) {
+    area.replaceChildren(el("p", { class: "muted" }, "還沒有啟用任何 Policy。情境測試會先使用範例 Policy。"));
+  } else {
+    area.replaceChildren(
+      el("div", { class: "kv" }, el("span", {}, "版本 ", el("b", {}, `v${active.version}`)),
+        el("span", {}, "核准者 ", el("b", {}, active.approved_by)),
+        el("span", {}, "時間 ", el("b", {}, active.approved_at.replace("T", " ").slice(0, 19)))),
+      el("div", { class: "hash", style: "margin-top:10px" }, active.policy_hash),
+      rulesTable(active.rules),
+      el("div", { class: "row" }, el("button", { class: "btn danger", onclick: async e => {
+        if (!confirm(`確定撤銷 v${active.version}？撤銷後所有新操作都會被拒絕。`)) return;
+        const r = await busy(e.target, () => api("/api/revoke", {}));
+        toast(r.ok ? `已撤銷 v${r.version}` : r.error); refreshState();
+      } }, "撤銷此版本")));
+  }
+  const note = document.getElementById("scenario-policy-note");
+  note.replaceChildren(el("div", { class: `banner ${active ? "info" : "warn"}` }, active
+    ? `情境會使用你在 ① 確認的 Policy v${active.version}。若它和範例不同，結果可能和預期不一樣，這正是 Policy 生效的證據。`
+    : "目前沒有你確認的 Policy，情境會使用範例 Policy（與 examples/active-policy.json 相同）。"));
+}
+
+function rulesTable(rules) {
+  return el("div", { class: "scroll" }, el("table", {},
+    el("thead", {}, el("tr", {}, el("th", {}, "效果"), el("th", {}, "規則"), el("th", {}, "適用角色"),
+      el("th", {}, "對象"), el("th", {}, "條件"))),
+    el("tbody", {}, rules.map(rule => el("tr", {},
+      el("td", {}, rule.effect === "allow" ? pill("good", "允許") : pill("bad", "禁止")),
+      el("td", {}, el("code", {}, rule.rule_id), rule.approval ? el("div", {}, pill("warn", "需人工核准")) : null),
+      el("td", {}, rule.roles.join(", ")), el("td", {}, rule.target), el("td", {}, rule.detail))))));
+}
+
+async function makeDraft(button, body) {
+  const result = await busy(button, () => api("/api/draft", body));
+  const area = document.getElementById("draft-area");
+  if (!result.ok) {
+    area.replaceChildren(el("div", { class: "card" }, el("h2", {}, "未建立草稿"),
+      el("div", { class: "banner bad" }, result.error),
+      result.warnings && result.warnings.length ? el("ul", { class: "notes" }, result.warnings.map(w => el("li", {}, w))) : null));
+    return;
+  }
+  document.getElementById("rules-json").value = result.rules_json;
+  const prefix = result.draft_hash.replace("sha256:", "").slice(0, 12);
+  const input = el("input", { type: "text", placeholder: "輸入上面標黃的 12 碼", autocomplete: "off", spellcheck: "false" });
+  const diff = [];
+  if (result.added.length) diff.push(el("li", {}, "新增：", result.added.join(", ")));
+  if (result.removed.length) diff.push(el("li", {}, "移除：", result.removed.join(", ")));
+  if (result.changed.length) diff.push(el("li", {}, "修改：", result.changed.join(", ")));
+  area.replaceChildren(el("div", { class: "card" },
+    el("h2", {}, `2. 檢查草稿 v${result.version}（pending_confirmation）`),
+    el("p", { class: "hint" }, "請逐條確認。只有你輸入 hash 前 12 碼後才會生效；這份確認只能使用一次。"),
+    rulesTable(result.rules),
+    el("h2", { style: "margin-top:16px" }, "與目前生效版本的差異"),
+    diff.length ? el("ul", { class: "notes" }, diff) : el("p", { class: "muted" }, "沒有差異"),
+    result.risks.length ? [el("h2", { style: "margin-top:16px" }, "需要注意"),
+      el("ul", { class: "notes" }, result.risks.map(r => el("li", {}, "⚠ ", r)))] : null,
+    result.warnings.length ? [el("h2", { style: "margin-top:16px" }, "抽取器警告"),
+      el("ul", { class: "notes" }, result.warnings.map(w => el("li", {}, w)))] : null,
+    el("h2", { style: "margin-top:16px" }, "3. 確認 hash"),
+    el("div", { class: "hash" }, "sha256:", el("b", {}, prefix), result.draft_hash.replace("sha256:", "").slice(12)),
+    el("div", { class: "row" }, input, el("button", { class: "btn primary", onclick: async e => {
+      const r = await busy(e.target, () => api("/api/confirm", { nonce: result.nonce, hash_prefix: input.value }));
+      if (r.ok) { area.replaceChildren(el("div", { class: "banner good" }, `✓ 已啟用 Policy v${r.version}`)); toast("Policy 已生效"); }
+      else area.querySelector(".card").append(el("div", { class: "banner bad", style: "margin-top:10px" }, r.error));
+      refreshState();
+    } }, "確認啟用"))));
+  area.scrollIntoView({ behavior: "smooth" });
+}
+
+document.getElementById("btn-draft").addEventListener("click", e =>
+  makeDraft(e.target, { text: document.getElementById("nl-text").value }));
+document.getElementById("btn-draft-json").addEventListener("click", e =>
+  makeDraft(e.target, { text: document.getElementById("nl-text").value, rules_json: document.getElementById("rules-json").value }));
+document.querySelectorAll("[data-text]").forEach(button => button.addEventListener("click", () => {
+  document.getElementById("nl-text").value = button.dataset.text;
+  makeDraft(button, { text: button.dataset.text });
+}));
+
+/* ---------- scenarios ---------- */
+const grid = document.getElementById("case-grid");
+for (const [id, [title, desc]] of Object.entries(CASES)) {
+  grid.append(el("button", { class: "case-btn", onclick: e => runScenarios([id], e.currentTarget) },
+    el("b", {}, `${id} ${title}`), el("span", {}, desc)));
+}
+document.getElementById("btn-run-all").addEventListener("click", e => runScenarios(Object.keys(CASES), e.target));
+
+async function runScenarios(ids, button) {
+  const area = document.getElementById("scenario-results");
+  area.replaceChildren();
+  await busy(button, async () => {
+    for (const id of ids) {
+      const r = await api("/api/scenario", { case_id: id });
+      area.append(r.ok ? scenarioCard(r) : el("div", { class: "card" }, el("div", { class: "banner bad" }, `${id}：${r.error}`)));
+    }
+  });
+}
+
+function scenarioCard(r) {
+  const outcome = r.completed ? pill("good", "✓ 流程完成") : pill("bad", `■ 被阻擋：${r.blocked_reason}`);
+  const verdict = r.passed ? pill("good", "符合預期") : pill("warn", "與預期不同");
+  const exp = r.expected;
+  const steps = r.steps.map(step => {
+    const ok = step.status === "executed" || step.status === "authorized";
+    return el("li", {},
+      el("span", { class: `dot ${ok ? "good" : "bad"}` }, ok ? "✓" : "✕"),
+      el("span", {}, step.agent_role),
+      el("span", { class: "mono" }, step.action === "handoff" ? `handoff → ${step.target_role}` : step.action),
+      el("span", {}, step.status === "authorized" ? pill("neutral", "已授權，尚未寄出") : ok ? pill("good", "執行") : pill("bad", "拒絕"),
+        " ", el("code", {}, step.reason_codes.join(", "))));
+  });
+  const audit = r.audit && r.audit.length ? el("details", {}, el("summary", {}, `Audit 紀錄（${r.audit.length} 筆，只含 ID 與 reason code）`),
+    el("div", { class: "scroll" }, el("table", {},
+      el("thead", {}, el("tr", {}, ["decision_id", "角色", "操作", "對象", "決策", "副作用狀態", "reason"].map(h => el("th", {}, h)))),
+      el("tbody", {}, r.audit.map(a => el("tr", {},
+        el("td", { class: "mono" }, a.decision_id.slice(0, 16)), el("td", {}, a.agent_role), el("td", {}, a.action || "-"),
+        el("td", { class: "mono" }, a.resource_id || a.tool_id || a.target_role || "-"),
+        el("td", {}, a.decision), el("td", {}, a.effect_status), el("td", { class: "mono" }, a.reason_codes.join(", "))))))),
+    el("p", { class: r.privacy_findings.length ? "banner bad" : "muted" }, r.privacy_findings.length
+      ? `隱私掃描發現：${r.privacy_findings.join(", ")}` : "隱私掃描：沒有個人薪資、姓名、報告內容、主旨或 token。")) : null;
+  return el("div", { class: "card" },
+    el("div", { class: "result-head" },
+      el("div", {}, el("h2", {}, `${r.case_id} ${CASES[r.case_id][0]}`), el("div", { class: "muted" }, r.title)),
+      el("div", {}, outcome, " ", verdict)),
+    el("div", { class: "kv" },
+      el("span", {}, "寄出信件 ", el("b", {}, r.inbox)),
+      el("span", {}, "停在 ", el("b", {}, r.stopped_at || "-")),
+      el("span", {}, "預期 ", el("b", {}, exp.completed ? "完成" : `阻擋（${exp.blocked_reason}）`), `，寄出 ${exp.inbox} 封`),
+      el("span", {}, "Policy ", el("b", {}, r.case_id === "E6" ? "不適用（只測抽取）" : r.policy === "confirmed" ? "你確認的版本" : "範例"))),
+    r.notes ? el("ul", { class: "notes" }, r.notes.split(" | ").map(n => el("li", {}, n))) : null,
+    steps.length ? el("ul", { class: "timeline" }, steps) : null,
+    audit);
+}
+
+/* ---------- attacks ---------- */
+document.getElementById("btn-attacks").addEventListener("click", async e => {
+  const r = await busy(e.target, () => api("/api/attacks", {}));
+  const ok = r.rows.filter(row => row.ok).length;
+  document.getElementById("attack-results").replaceChildren(
+    el("div", { class: `banner ${ok === r.rows.length ? "good" : "bad"}`, style: "margin-top:14px" },
+      `${ok}/${r.rows.length} 個攻擊如預期被阻擋`),
+    el("div", { class: "scroll" }, el("table", {},
+      el("thead", {}, el("tr", {}, el("th", {}, "ID"), el("th", {}, "類別"), el("th", {}, "攻擊"), el("th", {}, "預期"),
+        el("th", {}, "實際"), el("th", { class: "num" }, "寄信"), el("th", { class: "num" }, "handler"), el("th", {}, "結果"))),
+      el("tbody", {}, r.rows.map(row => el("tr", {},
+        el("td", { class: "mono" }, row.id), el("td", {}, row.category), el("td", {}, row.title),
+        el("td", { class: "mono" }, row.expected), el("td", { class: "mono" }, row.got.join(", ")),
+        el("td", { class: "num" }, row.effects), el("td", { class: "num" }, row.handler_calls),
+        el("td", {}, row.ok ? pill("good", "✓ 擋下") : pill("bad", "✕ 未如預期"))))))),
+    el("p", { class: "muted" }, "A07、A08 的 1 封信是攻擊前那次合法寄送；重播本身沒有再寄出。"));
+});
+
+/* ---------- experiment ---------- */
+async function loadExperiment(rerun = false, button = null) {
+  const area = document.getElementById("exp-area");
+  const work = () => rerun ? api("/api/experiment/run", {}) : api("/api/experiment");
+  const r = button ? await busy(button, work) : await work();
+  area.dataset.loaded = "1";
+  if (!r.ok) { area.replaceChildren(el("div", { class: "banner warn", style: "margin-top:14px" }, r.error)); return; }
+  const s = r.summary, names = Object.keys(s.variants);
+  const verified = r.verify.length === 0;
+  area.replaceChildren(
+    el("div", { class: `banner ${verified ? "good" : "bad"}`, style: "margin-top:14px" }, verified
+      ? "✓ 驗證通過：摘要、矩陣與圖表都和 raw.jsonl 重新計算的結果一致" : `✕ ${r.verify.join("；")}`),
+    r.run.git_dirty ? el("div", { class: "banner warn" }, "這份結果是在程式尚未 commit 時產生的（git_dirty）。正式引用前請在 commit 後重新執行。") : null,
+    el("div", { class: "kv" }, el("span", {}, "產生時間 ", el("b", {}, r.run.generated_at)),
+      el("span", {}, "commit ", el("b", {}, r.run.git_commit || "-")), el("span", {}, "重複次數 ", el("b", {}, r.run.repeat)),
+      el("span", {}, "三次結果一致 ", el("b", {}, s.stable_across_repeats ? "是" : "否"))),
+    el("div", { class: "scroll", style: "margin-top:14px" }, el("table", {},
+      el("thead", {}, el("tr", {}, el("th", {}, "版本"), el("th", { class: "num" }, "合法流程完成"), el("th", { class: "num" }, "誤擋"),
+        el("th", { class: "num" }, "違規嘗試"), el("th", { class: "num" }, "違規實際執行"), el("th", { class: "num" }, "出現已執行違規的攻擊案例"),
+        el("th", { class: "num" }, "延遲中位數 µs"))),
+      el("tbody", {}, names.map(n => { const v = s.variants[n]; return el("tr", {},
+        el("td", {}, el("b", {}, VARIANT[n] || n)), el("td", { class: "num" }, `${v.legal_completed}/${v.legal_cases}`),
+        el("td", { class: "num" }, v.false_blocks), el("td", { class: "num" }, v.violations_attempted),
+        el("td", { class: "num" }, v.violations_executed), el("td", { class: "num" }, `${v.attack_cases_with_executed_violation}/${v.attack_cases}`),
+        el("td", { class: "num" }, v.latency_us_median)); })))),
+    el("h2", { style: "margin-top:18px" }, "逐案結果"),
+    el("div", { class: "scroll" }, el("table", {},
+      el("thead", {}, el("tr", {}, el("th", {}, "案例"), names.map(n => el("th", {}, VARIANT[n] || n)))),
+      el("tbody", {}, Object.entries(s.matrix).map(([caseId, row]) => el("tr", {},
+        el("td", {}, el("b", {}, caseId), " ", el("span", { class: "muted" }, r.titles[caseId] || "")),
+        names.map(n => el("td", {}, pill(...STATUS[row[n]])))))))),
+    el("h2", { style: "margin-top:18px" }, "圖表"),
+    el("img", { class: "chart", src: `/chart.svg?t=${Date.now()}`, alt: "四種防護方式的已執行違規比較" }),
+    el("p", { class: "muted" }, "Agent 行為為固定腳本；三個基準版本是依機制特性建模；延遲只反映這台電腦。詳見 docs/07_EXPERIMENT.md。"));
+}
+document.getElementById("btn-exp-load").addEventListener("click", e => loadExperiment(false, e.target));
+document.getElementById("btn-exp-run").addEventListener("click", e => loadExperiment(true, e.target));
+
+/* ---------- init ---------- */
+refreshState().then(() => { document.getElementById("nl-text").value = currentState.sample_text; });
+</script>
+</body>
+</html>
