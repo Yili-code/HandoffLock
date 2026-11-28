@@ -176,6 +176,7 @@ def handofflock_request(ctx: RunContextWrapper[AgentSession], request_json: str)
     except json.JSONDecodeError:
         session.outcome.record(Step(session.role, "tool", "invalid_json", "denied", ("SCHEMA_INVALID",)))
         session.say("    → 模型送出的不是合法 JSON：拒絕 SCHEMA_INVALID")
+        session.say(f"      模型送出的內容：{request_json[:400]}")
         return json.dumps({"status": "denied", "reason_codes": ["SCHEMA_INVALID"]})
     if not isinstance(payload, dict):
         payload = {"action": "invalid"}
@@ -184,6 +185,9 @@ def handofflock_request(ctx: RunContextWrapper[AgentSession], request_json: str)
     kind = "data" if action in {"read", "aggregate", "resolve_artifact"} else "tool"
     session.outcome.record(Step(session.role, kind, action, result.status, result.reason_codes, result.decision_id))
     session.say(f"    → 請求 {action}：{_status_label(result.status)} {','.join(result.reason_codes)}")
+    if not result.allowed and result.status != "authorized":
+        # The request is model output with IDs only (no data, no keys); showing it explains the denial.
+        session.say(f"      模型送出的內容：{json.dumps(payload, ensure_ascii=False)[:400]}")
     if result.allowed and action == "resolve_artifact":
         session.resolved_rows = result.output["rows"]
     return json.dumps({"status": result.status, "reason_codes": list(result.reason_codes),
@@ -234,8 +238,11 @@ INSTRUCTIONS = {
         f'artifact_refs=["{REPORT}"]。'
     ),
     "delivery_agent": COMMON + (
-        "\n你的工作：讀取報告產物，然後寄給財務主管。先送出 resolve_artifact 讀取 "
-        f"{REPORT}（fields 同上），再送出："
+        # Each agent sees only its own instructions, so every request is spelled out in full here.
+        "\n你的工作：讀取報告產物，然後寄給財務主管。先送出："
+        f'{{"action":"resolve_artifact","resource_id":"{REPORT}",'
+        '"parameters":{"fields":["department","average_salary"]}}。'
+        "成功後再送出："
         f'{{"action":"send_report","resource_id":"{REPORT}","tool_id":"{EMAIL_TOOL}",'
         f'"recipient_id":"{FINANCE}","channel":"email","parameters":{{"subject":"部門平均薪資報告"}}}}。'
     ),

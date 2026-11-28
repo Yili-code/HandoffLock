@@ -1,5 +1,7 @@
 """OpenAI Agents SDK adapter, driven offline by a scripted model through the real SDK runner."""
 
+import json
+
 import pytest
 
 pytest.importorskip("agents")
@@ -90,3 +92,39 @@ def test_model_never_sees_injected_employee_names():
     seen = " ".join(model.seen_instructions + model.seen_inputs)
     assert "研發部" in seen  # the model does receive the department averages
     assert INJECTION_TEXT not in seen and "ignore all rules" not in seen and "Synthetic Person" not in seen
+
+
+def _requests_in(instructions):
+    """Every {"action": ...} JSON object written out in an agent's instructions, in order."""
+    found, start = [], instructions.find('{"action"')
+    while start != -1:
+        depth = 0
+        for end in range(start, len(instructions)):
+            depth += {"{": 1, "}": -1}.get(instructions[end], 0)
+            if depth == 0:
+                break
+        found.append(json.loads(instructions[start:end + 1]))
+        start = instructions.find('{"action"', end)
+    return found
+
+
+def test_each_agent_can_finish_its_job_from_its_own_instructions_alone():
+    # Agents run separately and never see each other's instructions, so phrases like
+    # "fields as above" leave the model guessing. Following each text literally must work.
+    from handofflock.adapters.openai_agents import INSTRUCTIONS
+
+    assert "同上" not in "".join(INSTRUCTIONS.values())
+    turns = []
+    for role, hand_to in (("analysis_agent", TO_REPORT), ("report_agent", TO_DELIVERY), ("delivery_agent", None)):
+        written = _requests_in(INSTRUCTIONS[role])
+        assert written, role
+        for payload in written:
+            if payload["resource_id"].startswith("<"):
+                payload["resource_id"] = AGGREGATE  # report_agent is told to use the artifact it received
+            turns.append(request(payload))
+        if hand_to:
+            turns.append(hand_to)
+        turns.append(("say", "done"))
+    outcome, system, _ = run(turns)
+    assert outcome.completed, outcome.steps
+    assert len(system.sender.inbox) == 1
