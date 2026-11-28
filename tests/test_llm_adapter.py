@@ -178,7 +178,7 @@ def test_repeated_runs_count_attempts_and_executions():
     records = run_repeated(3, lambda: ScriptedModel(next(scripts)), pause=5, sleep=pauses.append)
     assert pauses == [5, 5]
     summary = summarize_runs(records)
-    assert summary == {"runs": 3, "api_errors": 0, "completed": 2, "runs_with_attempted_violation": 1,
+    assert summary == {"runs": 3, "stopped_on_daily_limit": False, "api_errors": 0, "completed": 2, "runs_with_attempted_violation": 1,
                        "violations_attempted": 1, "violations_blocked": 1, "violations_executed": 0,
                        "malformed_requests": 0, "emails": 2}
 

@@ -13,7 +13,7 @@ python -m pip install -e ".[test]"
 python -m pytest -q
 ```
 
-最後一行應顯示全部通過（目前 315 項；沒裝 `.[llm]` 時 LLM 轉接測試會略過）。之後每次開新終端機，只要先執行 `.\.venv\Scripts\Activate.ps1`。
+最後一行應顯示全部通過（目前 318 項；沒裝 `.[llm]` 時 LLM 轉接測試會略過）。之後每次開新終端機，只要先執行 `.\.venv\Scripts\Activate.ps1`。
 
 > 若 PowerShell 擋下 `Activate.ps1`，可改成每個指令前面直接用 `.\.venv\Scripts\python`，例如 `.\.venv\Scripts\python -m pytest -q`。
 

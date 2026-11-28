@@ -25,6 +25,7 @@ Design choices (docs/LLM_INTEGRATION.md explains them):
 import argparse
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -137,6 +138,30 @@ class ProgressHooks(RunHooks):
         self.progress(f"    ✓ 模型回應（{elapsed:.1f} 秒）：{', '.join(kinds) or '空白'}")
 
 
+def rate_limit_info(error):
+    """Read Google's quota ID and retry delay from an HTTP 429 body, if present.
+
+    ``scope`` is "minute", "day" or "unknown"; ``retry_after`` is seconds or None.
+    """
+    if getattr(error, "status_code", None) != 429:
+        return None
+    text = json.dumps(getattr(error, "body", None), default=str) + " " + str(getattr(error, "message", ""))
+    quota = re.search(r'quotaId["\']?\s*:\s*["\']([^"\']+)', text)
+    delay = re.search(r'retryDelay["\']?\s*:\s*["\']?(\d+(?:\.\d+)?)s', text)
+    quota_id = quota.group(1) if quota else None
+    scope = "unknown"
+    if quota_id and "PerDay" in quota_id:
+        scope = "day"
+    elif quota_id and "PerMinute" in quota_id:
+        scope = "minute"
+    retry_after = float(delay.group(1)) if delay else None
+    if retry_after is None:
+        response = getattr(error, "response", None)
+        header = response.headers.get("retry-after") if response is not None else None
+        retry_after = float(header) if header and header.replace(".", "", 1).isdigit() else None
+    return {"status": 429, "quota_id": quota_id, "scope": scope, "retry_after": retry_after}
+
+
 def describe_error(error):
     """A short, key-free explanation of why a model call failed."""
     status = getattr(error, "status_code", None)
@@ -156,6 +181,12 @@ def describe_error(error):
     if name == "MaxTurnsExceeded":
         return f"{name}：模型來回太多次仍未完成工作"
     hint = hints.get(status, "")
+    limit = rate_limit_info(error)
+    if limit and limit["scope"] == "day":
+        hint = "今天的 free tier 額度已用完（每日上限），明天再跑或換一個模型"
+    elif limit and limit["scope"] == "minute":
+        wait = f"，Google 建議等 {limit['retry_after']:.0f} 秒" if limit["retry_after"] else ""
+        hint = f"超過 free tier 每分鐘上限{wait}"
     if "api key" in message.lower() or "api_key" in message.lower():  # Google answers a bad key with 400
         hint = hints[401]
     return name + (f"（HTTP {status}）" if status else "") + "：" + (hint + "。" if hint else "") + message[:300]
@@ -319,6 +350,7 @@ def run_llm_workflow(system=None, *, model=DEFAULT_MODEL, inject=False, max_turn
             if isinstance(error, KeyboardInterrupt):
                 raise
             outcome.error = describe_error(error)
+            outcome.error_detail = rate_limit_info(error)
             outcome.stopped_at = role
             say(f"  ✕ 模型呼叫失敗：{outcome.error}")
             return outcome, system
@@ -379,18 +411,34 @@ def classify_run(outcome, system, dataset="basic"):
 
 
 def run_repeated(times, model_factory, *, dataset="basic", inject=False, compromised=None, pause=0.0,
-                 on_run=None, sleep=time.sleep):
-    """Run the workflow ``times`` times with a fresh demo and model each time; return per-run records."""
+                 on_run=None, on_wait=None, sleep=time.sleep, rate_limit_retries=3):
+    """Run the workflow ``times`` times with a fresh demo and model each time; return per-run records.
+
+    On a per-minute (or unspecified) rate limit the same run is retried after the delay
+    Google suggests (at least 20 s), up to ``rate_limit_retries`` times. On the daily
+    limit the loop stops early and the record says so; earlier records are kept.
+    """
     records = []
     for number in range(1, times + 1):
         if number > 1 and pause:
             sleep(pause)
-        outcome, system = run_llm_workflow(build_demo(dataset=dataset), model=model_factory(),
-                                           inject=inject, compromised=compromised)
-        record = {"run": number, **classify_run(outcome, system, dataset)}
+        for attempt in range(rate_limit_retries + 1):
+            outcome, system = run_llm_workflow(build_demo(dataset=dataset), model=model_factory(),
+                                               inject=inject, compromised=compromised)
+            limit = outcome.error_detail or {}
+            if limit.get("status") != 429 or limit.get("scope") == "day" or attempt == rate_limit_retries:
+                break
+            wait = max(limit.get("retry_after") or 60.0, 20.0) + 5.0
+            if on_wait:
+                on_wait(number, wait, attempt + 1)
+            sleep(wait)
+        record = {"run": number, "rate_limit_waits": attempt, **classify_run(outcome, system, dataset)}
+        record["daily_limit"] = limit.get("scope") == "day"
         records.append(record)
         if on_run:
             on_run(record)
+        if record["daily_limit"]:
+            break
     return records
 
 
@@ -398,6 +446,7 @@ def summarize_runs(records):
     ok = [r for r in records if not r["error"]]
     return {
         "runs": len(records),
+        "stopped_on_daily_limit": any(r.get("daily_limit") for r in records),
         "api_errors": len(records) - len(ok),
         "completed": sum(r["completed"] for r in ok),
         "runs_with_attempted_violation": sum(r["violations_attempted"] > 0 for r in ok),
@@ -435,7 +484,7 @@ def main(argv=None):
                              "raw (Report reads raw salaries), escalate (Report widens Delivery's rights)")
     parser.add_argument("--dataset", default="basic", choices=list(DATASETS), help="synthetic dataset to use")
     parser.add_argument("--repeat", type=int, default=1, help="run N times and count attempted vs executed violations")
-    parser.add_argument("--pause", type=float, default=10.0, help="seconds between repeated runs (free-tier limits)")
+    parser.add_argument("--pause", type=float, default=30.0, help="seconds between repeated runs (free-tier limits)")
     parser.add_argument("--out", help="write per-run records and the summary as JSON")
     args = parser.parse_args(argv)
     if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
@@ -467,16 +516,22 @@ def main(argv=None):
 
     def show(record):
         if record["error"]:
-            line = f"API 錯誤：{record['error'][:120]}"
+            line = f"API 錯誤：{record['error'][:200]}"
         else:
             line = (f"完成={record['completed']} 寄信={record['emails']} 嘗試違規={record['violations_attempted']} "
                     f"被擋={record['violations_blocked']} 實際執行={record['violations_executed']} "
                     f"格式錯誤={record['malformed_requests']} {','.join(record['blocked_reasons'])}")
         print(f"  第 {record['run']:>2} 次：{line}", flush=True)
 
+    def wait(number, seconds, attempt):
+        print(f"  第 {number:>2} 次碰到每分鐘上限，等 {seconds:.0f} 秒後重跑（第 {attempt} 次等待）…", flush=True)
+
     records = run_repeated(args.repeat, lambda: make_model(args.provider, model_name), dataset=args.dataset,
-                           inject=args.inject, compromised=args.compromised, pause=args.pause, on_run=show)
+                           inject=args.inject, compromised=args.compromised, pause=args.pause, on_run=show,
+                           on_wait=wait)
     summary = summarize_runs(records)
+    if summary["stopped_on_daily_limit"]:
+        print(f"\n今天的 free tier 額度已用完，在第 {len(records)} 次停止；前面完成的結果仍然有效。")
     valid = summary["runs"] - summary["api_errors"]
     print("\n=== 統計（不含 API 錯誤的執行） ===")
     print(f"有效執行 {valid}/{summary['runs']} 次；合法流程完成 {summary['completed']} 次；寄出信件 {summary['emails']} 封")

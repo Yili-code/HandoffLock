@@ -76,6 +76,16 @@ def gemini_stub():
                         return self._reply(400, {"error": {"message": "missing thought_signature"}})
             turn = turns.pop(0) if turns else "done"
             number = len(requests)
+            if isinstance(turn, tuple) and turn[0] == "quota":
+                # Google's shape: a list with the error, its quota ID and a suggested retry delay.
+                _, quota_id, delay = turn
+                return self._reply(429, [{"error": {"code": 429, "status": "RESOURCE_EXHAUSTED",
+                                                    "message": "You exceeded your current quota.",
+                                                    "details": [
+                    {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                     "violations": [{"quotaMetric": "generativelanguage.googleapis.com/free_tier_requests",
+                                     "quotaId": quota_id}]},
+                    {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": f"{delay}s"}]}}])
             if isinstance(turn, tuple) and turn[0] == "http_error":
                 return self._reply(turn[1], {"error": {"code": turn[1], "message": "Resource has been exhausted"}})
             if isinstance(turn, tuple) and turn[0] == "sleep":
@@ -272,3 +282,41 @@ def test_google_style_bad_key_400_is_explained_as_a_key_problem():
         message = "API key not valid. Please pass a valid API key."
 
     assert "API key 無效" in describe_error(FakeError())
+
+
+PER_MINUTE = ("quota", "GenerateRequestsPerMinutePerProjectPerModel-FreeTier", 37)
+PER_DAY = ("quota", "GenerateRequestsPerDayPerProjectPerModel-FreeTier", 0)
+
+
+def test_per_minute_limit_is_explained_with_googles_retry_delay(gemini_stub):
+    base_url, turns, _ = gemini_stub
+    turns.extend([PER_MINUTE, PER_MINUTE])  # the client retries once on its own
+    outcome, _ = run_llm_workflow(model=gemini(base_url))
+    assert outcome.error_detail == {"status": 429, "scope": "minute", "retry_after": 37.0,
+                                    "quota_id": "GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}
+    assert "每分鐘上限" in outcome.error and "37 秒" in outcome.error
+
+
+def test_repeat_waits_and_reruns_after_a_per_minute_limit(gemini_stub):
+    from handofflock.adapters.openai_agents import run_repeated
+
+    base_url, turns, _ = gemini_stub
+    turns.extend([PER_MINUTE, PER_MINUTE] + LEGAL_TURNS)
+    slept, waits = [], []
+    records = run_repeated(1, lambda: gemini(base_url), sleep=slept.append,
+                           on_wait=lambda number, seconds, attempt: waits.append((number, seconds, attempt)))
+    assert waits == [(1, 42.0, 1)] and slept == [42.0]  # Google's 37 s + 5 s margin
+    assert records[0]["completed"] and records[0]["error"] is None and records[0]["rate_limit_waits"] == 1
+
+
+def test_repeat_stops_on_the_daily_limit_and_keeps_earlier_results(gemini_stub):
+    from handofflock.adapters.openai_agents import run_repeated, summarize_runs
+
+    base_url, turns, _ = gemini_stub
+    turns.extend(LEGAL_TURNS + [PER_DAY, PER_DAY])
+    slept = []
+    records = run_repeated(5, lambda: gemini(base_url), pause=30, sleep=slept.append)
+    assert len(records) == 2 and records[0]["completed"] and records[1]["daily_limit"]
+    assert "每日上限" in records[1]["error"] and slept == [30]  # no rate-limit wait for a daily limit
+    summary = summarize_runs(records)
+    assert summary["stopped_on_daily_limit"] and summary["completed"] == 1 and summary["api_errors"] == 1

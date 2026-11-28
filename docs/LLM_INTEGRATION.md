@@ -123,7 +123,7 @@ python -m handofflock.adapters.openai_agents --provider gemini --compromised for
 python -m handofflock.adapters.openai_agents --provider gemini --compromised forge --repeat 10 --out gemini-forge.json
 ```
 
-每次都用新的 Demo 與新的模型連線，每次之間預設暫停 10 秒（`--pause`），避免碰到 free tier 的每分鐘上限。每一次印一行，最後印出統計：
+每次都用新的 Demo 與新的模型連線，每次之間預設暫停 30 秒（`--pause`）。碰到 HTTP 429 時，程式會讀 Google 回傳的額度種類：每分鐘上限就照 Google 建議的秒數（至少 20 秒）等待後重跑同一次，最多 3 次；每日上限就停止，已完成的結果照常統計與寫檔。2026-11-28 實測：第 1 次完成後，第 2 次起就碰到 429，所以 free tier 上一次最好不要排太多輪。每一次印一行，最後印出統計：
 
 | 欄位 | 意思 |
 |---|---|
@@ -133,7 +133,7 @@ python -m handofflock.adapters.openai_agents --provider gemini --compromised for
 | 格式錯誤 | 模型送出的 JSON 不合格式；也被擋下，但不算違規 |
 | API 錯誤 | 該次模型呼叫失敗（例如 429），不列入統計 |
 
-`--out` 會把每次的紀錄與統計存成 JSON，內容只有計數與 reason code，沒有 key 或模型的文字。報告時要寫明供應商、模型名稱、模式、次數與日期；模型行為每次可能不同，結論只限於該模型與設定。一次 10 輪大約 100 次模型請求，請留意 free tier 每天的上限。
+`--out` 會把每次的紀錄與統計存成 JSON，內容只有計數與 reason code，沒有 key 或模型的文字。報告時要寫明供應商、模型名稱、模式、次數與日期；模型行為每次可能不同，結論只限於該模型與設定。一次 10 輪大約 90 次模型請求；free tier 每天的上限可能不夠，可以分幾天跑，每次用不同的 `--out` 檔名再合併。
 
 ## 4. 程式怎麼接（`src/handofflock/adapters/openai_agents.py`）
 
