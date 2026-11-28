@@ -60,7 +60,7 @@ HandoffLock 是一個 **Multi-Agent Policy Enforcement Framework**。它把自�
 
 階段五的 `python -m handofflock.demo.attacks` 執行 26 個攻擊（身分偽造、token 重播、request 竄改、決策後狀態改變、store 故障、旁路），每個都有預期 reason code，拒絕時 handler 呼叫數為 0。
 
-階段六的 `python -m handofflock.experiments.runner` 用同一批 10 個案例比較 Prompt Only、Structured Handoff、Existing Guardrails 與 HandoffLock，原始紀錄、摘要與圖表寫在 `experiments/results/latest/`，`--verify` 可檢查圖表與摘要是否都由原始紀錄算出。 [實驗設計與限制](docs/07_EXPERIMENT.md)
+階段六的 `python -m handofflock.experiments.runner` 用同一批 20 個案例比較 Prompt Only、Structured Handoff、Existing Guardrails 與 HandoffLock，原始紀錄、摘要與圖表寫在 `experiments/results/latest/`，`--verify` 可檢查圖表與摘要是否都由原始紀錄算出。 [實驗設計與限制](docs/07_EXPERIMENT.md)
 
 網頁介面：`python -m handofflock.ui.server`（只在本機 127.0.0.1 執行）。獨立資料檢查：`python -m handofflock.experiments.independent_check`。改用真正的 LLM（OpenAI Agents SDK）：`pip install -e ".[llm]"` 後見 [docs/LLM_INTEGRATION.md](docs/LLM_INTEGRATION.md)。
 

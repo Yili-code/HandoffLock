@@ -13,7 +13,7 @@ python -m pip install -e ".[test]"
 python -m pytest -q
 ```
 
-最後一行應顯示全部通過（目前 318 項；沒裝 `.[llm]` 時 LLM 轉接測試會略過）。之後每次開新終端機，只要先執行 `.\.venv\Scripts\Activate.ps1`。
+最後一行應顯示全部通過（目前 397 項；沒裝 `.[llm]` 時 LLM 轉接測試會略過）。之後每次開新終端機，只要先執行 `.\.venv\Scripts\Activate.ps1`。
 
 > 若 PowerShell 擋下 `Activate.ps1`，可改成每個指令前面直接用 `.\.venv\Scripts\python`，例如 `.\.venv\Scripts\python -m pytest -q`。
 
@@ -23,14 +23,17 @@ python -m pytest -q
 python -m handofflock.ui.server
 ```
 
-瀏覽器會自動打開 `http://127.0.0.1:8765/`（終端機按 Ctrl+C 結束）。伺服器只接受本機連線，每個操作都要帶頁面內的 session token。四個分頁：
+瀏覽器會自動打開 `http://127.0.0.1:8765/`（終端機按 Ctrl+C 結束）。伺服器只接受本機連線，每個操作都要帶頁面內的 session token。五個分頁：
 
 | 分頁 | 做什麼 |
 |---|---|
+| ⓪ 架構展示 | 架構圖。選執行者（固定腳本或真實 Gemini）、情境與合成資料後按「開始」：系統真的跑一次，並依實際呼叫順序讓經過的元件亮起（深藍＝正在處理、淺藍＝呼叫路徑、綠框 ✓＝允許、紅框 ✕＝拒絕），下方列出每一步。可調速度或「跳到結果」 |
 | ① Policy 確認 | 輸入一句限制 → 產生草稿 → 檢查規則、差異、風險與警告 → 輸入標黃的 hash 前 12 碼才啟用。也能撤銷，或在「進階」手動編輯規則 JSON |
 | ② 端到端情境 | 按 E1 至 E6（或全部執行），看每一步是否被允許、reason code、寄出信件數，展開可看 audit 紀錄 |
 | ③ 攻擊測試 | 一鍵跑 26 個攻擊，看預期與實際結果、寄信數與 handler 呼叫數 |
 | ④ 比較實驗 | 讀取 `experiments/results/latest/`，顯示摘要、逐案矩陣、圖表與驗證狀態；可重新執行 |
+
+⓪ 的亮燈不是動畫腳本：伺服器在一個 Demo 系統的各元件（受控入口、三個 Gateway、Policy Engine、Policy Store、Registry、委派範圍、token、資料 handler、模擬寄信、Audit）上記錄每一次呼叫，頁面再依順序播放。紀錄只有元件名稱、動作、ID 與 reason code。要用「真實模型」，啟動伺服器前先在同一個 PowerShell 視窗設定 `GEMINI_API_KEY`（見 [LLM_INTEGRATION.md](LLM_INTEGRATION.md#2b-改用-geminigoogle-ai-studiofree-tier-不收費)）；沒設定時該選項會顯示提示，不會呼叫模型。
 
 ②的情境會使用你在①確認的 Policy；還沒確認時使用範例 Policy。可以試著確認「報告只能寄給財務主管」這份缺少資料規則的 Policy，再跑 E1：分析步驟會被 `RESOURCE_NOT_ALLOWED` 擋下，證明 Agent 的權限完全來自已確認的 Policy。伺服器預設把 Policy 放在記憶體中，關掉就清空；要保留可加 `--db policies.db`。
 
@@ -97,7 +100,7 @@ python -m handofflock.demo.scenarios --dataset all
 
 三組 × 6 個情境，結尾應為 `18/18 scenarios match the expected result across 3 datasets`。每個 E1 會印出信件內容，並標示是否等於上表的手算平均。攻擊測試也能換資料：`python -m handofflock.demo.attacks --dataset all`（78/78）。網頁介面的 ② 和 ③ 分頁上方有「合成資料」選單。
 
-比較實驗（第 4 節）仍固定使用 `basic`，讓實驗數字和之前的紀錄可以直接對照。
+比較實驗（第 4 節）的 20 個案例也把攻擊和三組資料混合：C11、C12 是另外兩組資料的合法流程，C13、C14、C15、C19 是在另外兩組資料上的攻擊。
 
 ## 3. 攻擊測試（階段五）
 
@@ -113,7 +116,7 @@ python -m handofflock.demo.attacks
 python -m handofflock.experiments.runner --out experiments/results/latest --repeat 3
 ```
 
-用同一組 10 個案例（C01 至 C10），比較 Prompt Only、Structured Handoff、Existing Guardrails 與 HandoffLock。終端機會印出摘要表與每個案例的結果，檔案寫到 `experiments/results/latest/`：
+用同一組 20 個案例（C01 至 C20），比較 Prompt Only、Structured Handoff、Existing Guardrails 與 HandoffLock。終端機會印出摘要表與每個案例的結果，檔案寫到 `experiments/results/latest/`：
 
 | 檔案 | 內容 |
 |---|---|
@@ -137,7 +140,7 @@ python -m handofflock.experiments.runner --verify experiments/results/latest
 python -m handofflock.experiments.independent_check
 ```
 
-這支程式不使用 runner 的計算程式碼，而是用自己的邏輯重算：合成資料的部門平均（與手算 88,000／78,000 比對）、E1 至 E5 每一步（與手寫預期比對）、另外兩組資料的部門人數、手算平均、信件內容與隱私掃描、10 個案例的 Ground Truth（與依 Policy 手寫的標記比對）、實驗的每個數字、矩陣、CSV 與圖表。最後一項「git_dirty=false」只有在程式 commit 後重跑 runner 才會通過。
+這支程式不使用 runner 的計算程式碼，而是用自己的邏輯重算：合成資料的部門平均（與手算 88,000／78,000 比對）、E1 至 E5 每一步（與手寫預期比對）、另外兩組資料的部門人數、手算平均、信件內容與隱私掃描、20 個案例的 Ground Truth（與依 Policy 手寫的標記比對）、實驗的每個數字、矩陣、CSV 與圖表。最後一項「git_dirty=false」只有在程式 commit 後重跑 runner 才會通過。
 
 ## 4c. 換成真正的 LLM
 
@@ -147,6 +150,7 @@ python -m handofflock.experiments.independent_check
 
 用網頁介面 `python -m handofflock.ui.server` 依序操作：
 
+0. ⓪ 架構展示：先跑 E1 讓大家看到正常流程經過哪些元件，再跑 E3（偽造核准）看 Tool Gateway 與 Policy Engine 亮紅框、模擬寄信沒有亮。
 1. ① Policy 確認：說明 AI 只產生草稿，先故意輸入錯的 hash（不會生效），再輸入正確的 12 碼。
 2. ② 按 E1：合法流程完成，展開 audit 指出同一個 `decision_id` 串起決策與寄送。
 3. ② 按 E2 至 E5：四種違規都在副作用前停止，寄信數為 0。

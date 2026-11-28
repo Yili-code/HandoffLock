@@ -26,6 +26,7 @@ from handofflock.core.policy_store import PolicyConflict, PolicyStore
 from handofflock.demo import attacks as attack_suite
 from handofflock.demo import scenarios
 from handofflock.demo.synthetic_salary import DATASETS
+from handofflock.ui import live
 from handofflock.demo.confirmation import ConfirmationService
 from handofflock.demo.policy_extractor import SAMPLE_REQUEST, extract_policy
 from handofflock.demo.system import EXTRACTOR, HUMAN, POLICY, TASK
@@ -45,6 +46,7 @@ class UIState:
         self.reviews: dict[str, dict] = {}   # nonce -> {draft_hash, version}
         self.lock = threading.RLock()
         self.results_dir = Path(results_dir or ROOT / "experiments" / "results" / "latest")
+        self.live = live.LiveRuns()
 
     # ---- policy -------------------------------------------------------------
     def active_rules(self):
@@ -62,6 +64,11 @@ class UIState:
                 "rules": [describe(rule) for rule in policy.rules],
             },
             "scenario_policy": "confirmed" if policy else "sample",
+            "live": {
+                "llm_available": self.live.llm_available(),
+                "scripted_cases": {k: v[0] for k, v in live.SCRIPTED_CASES.items()},
+                "llm_modes": {k: v[0] for k, v in live.LLM_MODES.items()},
+            },
             "datasets": [{"id": d.dataset_id, "title": d.title, "departments": len({r["department"] for r in d.rows}),
                           "employees": len(d.rows)} for d in DATASETS.values()],
         }
@@ -135,6 +142,21 @@ class UIState:
             return {"ok": False, "error": f"無法啟用 Policy：{error}"}
         return {"ok": True, "policy": "confirmed" if rules else "sample", **asdict(result),
                 "passed": result.passed, "body_ok": result.body_ok, "dataset_title": DATASETS[dataset].title}
+
+    def live_start(self, source, case, dataset):
+        if dataset not in DATASETS:
+            return {"ok": False, "error": "未知資料集"}
+        if source == "scripted":
+            if case not in live.SCRIPTED_CASES:
+                return {"ok": False, "error": "未知案例"}
+            return self.live.start("scripted", case, dataset, rules=self.active_rules())
+        if source == "llm":
+            if case not in live.LLM_MODES:
+                return {"ok": False, "error": "未知模式"}
+            if not self.live.llm_available():
+                return {"ok": False, "error": "伺服器沒有 GEMINI_API_KEY：請在啟動伺服器的同一個視窗先設定 key。"}
+            return self.live.start("llm", case, dataset)
+        return {"ok": False, "error": "未知來源"}
 
     @staticmethod
     def attacks(dataset="basic"):
@@ -257,6 +279,9 @@ def make_handler(state: UIState, token: str):
                 "/api/scenario": lambda: state.scenario(str(body.get("case_id", "")).upper(),
                                                         str(body.get("dataset", "basic"))),
                 "/api/attacks": lambda: state.attacks(str(body.get("dataset", "basic"))),
+                "/api/live/start": lambda: state.live_start(str(body.get("source", "")), str(body.get("case", "")),
+                                                            str(body.get("dataset", "basic"))),
+                "/api/live/poll": lambda: state.live.poll(str(body.get("run_id", "")), int(body.get("after", 0) or 0)),
                 "/api/experiment/run": lambda: state.experiment(rerun=True),
             }
             route = routes.get(self.path)

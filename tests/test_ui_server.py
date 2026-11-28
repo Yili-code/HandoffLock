@@ -111,3 +111,23 @@ def test_scenarios_and_attacks_run_on_a_chosen_dataset(ui):
     assert attacks["dataset"] == "three_departments" and all(row["ok"] for row in attacks["rows"])
     _, bad = call("POST", "/api/scenario", {"case_id": "E1", "dataset": "../../etc"})
     assert bad == {"ok": False, "error": "未知資料集"}
+
+
+def test_live_architecture_run_over_http(ui):
+    call, token = ui
+    _, state = call("GET", "/api/state")
+    assert "E1" in state["live"]["scripted_cases"] and "forge" in state["live"]["llm_modes"]
+    _, started = call("POST", "/api/live/start", {"source": "scripted", "case": "E4", "dataset": "basic"})
+    assert started["ok"]
+    import time
+    for _ in range(100):
+        _, page = call("POST", "/api/live/poll", {"run_id": started["run_id"], "after": 0})
+        if page["done"]:
+            break
+        time.sleep(0.05)
+    assert page["result"]["blocked_reason"] == "DELEGATION_ESCALATION"
+    assert any(e["block"] == "handoff_gateway" and e["status"] == "deny" for e in page["events"])
+    _, bad = call("POST", "/api/live/start", {"source": "scripted", "case": "E9", "dataset": "basic"})
+    assert bad == {"ok": False, "error": "未知案例"}
+    status, _ = call("POST", "/api/live/start", {"source": "scripted", "case": "E1"}, token_header="wrong")
+    assert status == 403

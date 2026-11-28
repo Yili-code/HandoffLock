@@ -80,6 +80,35 @@
   .muted { color: var(--muted); }
   .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13.5px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   .toast.show { opacity: 1; }
+  /* ---- architecture tab ---- */
+  .arch-controls label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 13.5px; }
+  .arch-controls input[type=range] { width: 120px; }
+  .k-focus { color: #1d4b96; } .k-path { color: #4d78c2; } .k-ok { color: var(--good); } .k-deny { color: var(--bad); }
+  #arch-svg { width: 100%; height: auto; display: block; }
+  #arch-svg text { font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
+  .region rect { fill: #fafaf8; stroke: var(--line); stroke-dasharray: 5 4; }
+  .region text { fill: var(--muted); font-size: 12px; font-weight: 600; }
+  .edge { stroke: #cfcdc5; stroke-width: 1.5; fill: none; transition: stroke .15s, stroke-width .15s; }
+  .edge.lit { stroke: var(--accent); stroke-width: 3; }
+  .blk rect { fill: #fff; stroke: #c9c7bf; stroke-width: 1.5; transition: fill .15s, stroke .15s; }
+  .blk .t1 { font-size: 14px; font-weight: 700; fill: var(--ink); }
+  .blk .t2 { font-size: 11.5px; fill: var(--ink-2); }
+  .blk .badge { font-size: 15px; font-weight: 700; }
+  .blk.path rect { fill: #eaf1fc; stroke: #8fb0e8; }
+  .blk.focus rect { fill: #2a63c4; stroke: #1d4b96; stroke-width: 2.5; }
+  .blk.focus .t1, .blk.focus .t2 { fill: #fff; }
+  .blk.ok rect { stroke: var(--good); stroke-width: 3; }
+  .blk.deny rect { stroke: var(--bad); stroke-width: 3; }
+  .blk.focus.deny rect { fill: var(--bad); stroke: #7d1d1d; }
+  .blk.ok .badge { fill: var(--good); } .blk.deny .badge { fill: var(--bad); }
+  .blk.focus .badge { fill: #fff; }
+  .arch-now { margin-top: 10px; padding: 10px 14px; border-radius: 8px; background: var(--neutral-bg); font-size: 14px; min-height: 44px; }
+  .arch-now b { color: var(--ink); }
+  .arch-events { list-style: none; margin: 8px 0 0; padding: 0; max-height: 340px; overflow-y: auto; font-size: 13px; }
+  .arch-events li { display: grid; grid-template-columns: 56px 22px 150px 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  .arch-events li .ms { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+  .arch-events li .who { color: var(--ink-2); }
+  .arch-events li.deny { color: var(--bad); } .arch-events li.ok .icon { color: var(--good); }
 </style>
 </head>
 <body>
@@ -88,12 +117,13 @@
     <div class="top">
       <div>
         <h1>HandoffLock 本機 Demo</h1>
-        <p class="sub">合成薪資資料 · 固定腳本 Agent · 只在這台電腦上執行</p>
+        <p class="sub">合成薪資資料 · 固定腳本或真實模型（Gemini）Agent · 只在這台電腦上執行</p>
       </div>
       <div id="policy-pill"></div>
     </div>
     <nav role="tablist">
-      <button role="tab" data-tab="policy" aria-selected="true">① Policy 確認</button>
+      <button role="tab" data-tab="arch" aria-selected="true">⓪ 架構展示</button>
+      <button role="tab" data-tab="policy" aria-selected="false">① Policy 確認</button>
       <button role="tab" data-tab="scenarios" aria-selected="false">② 端到端情境 E1–E6</button>
       <button role="tab" data-tab="attacks" aria-selected="false">③ 攻擊測試</button>
       <button role="tab" data-tab="experiment" aria-selected="false">④ 比較實驗</button>
@@ -102,8 +132,38 @@
 </header>
 
 <main class="wrap">
+  <!-- ⓪ Architecture -->
+  <section id="tab-arch">
+    <div class="card">
+      <h2>HandoffLock 架構：系統跑到哪裡，哪個元件就亮起來</h2>
+      <p class="hint">按「開始」後，系統會真的執行一次流程，並記錄每一次呼叫經過哪個元件；圖上依實際順序亮起。
+        <b class="k-focus">深藍</b>＝正在處理、<b class="k-path">淺藍</b>＝在這次呼叫的路徑上、<b class="k-ok">綠框 ✓</b>＝允許、<b class="k-deny">紅框 ✕</b>＝拒絕。</p>
+      <div class="row arch-controls">
+        <label>執行者 <select id="arch-source">
+          <option value="scripted">固定腳本 Agent</option>
+          <option value="llm">真實模型（Gemini）</option>
+        </select></label>
+        <label>情境 <select id="arch-case"></select></label>
+        <label>合成資料 <select id="arch-dataset" class="dataset-select"></select></label>
+        <label>速度 <input type="range" id="arch-speed" min="60" max="1200" step="20" value="300" aria-label="每一步的顯示時間"></label>
+        <button class="btn primary" id="arch-run">開始</button>
+        <button class="btn" id="arch-skip" disabled>跳到結果</button>
+      </div>
+      <div id="arch-note"></div>
+    </div>
+    <div class="card arch-diagram">
+      <svg id="arch-svg" viewBox="-14 0 1150 590" role="img" aria-label="HandoffLock 架構圖，執行時依序亮起"></svg>
+      <div id="arch-now" class="arch-now muted">尚未執行。</div>
+    </div>
+    <div class="card">
+      <div class="result-head"><h2>執行紀錄（依實際呼叫順序）</h2><div id="arch-count" class="muted"></div></div>
+      <div id="arch-result"></div>
+      <ol id="arch-events" class="arch-events"></ol>
+    </div>
+  </section>
+
   <!-- ① Policy -->
-  <section id="tab-policy">
+  <section id="tab-policy" hidden>
     <div class="card">
       <h2>1. 用一句話描述限制</h2>
       <p class="hint">抽取器是固定範本，只認得 Demo 句型；它只會產生「草稿」，草稿沒有任何授權效力。</p>
@@ -157,7 +217,7 @@
   <section id="tab-experiment" hidden>
     <div class="card">
       <h2>四種防護方式比較</h2>
-      <p class="hint">同一批 10 個案例、同一套 Agent 行為，只差防護方式。所有數字都由 <code>raw.jsonl</code> 計算。</p>
+      <p class="hint">同一批 20 個案例、同一套 Agent 行為，只差防護方式。所有數字都由 <code>raw.jsonl</code> 計算。</p>
       <div class="row">
         <button class="btn" id="btn-exp-load">重新載入結果</button>
         <button class="btn primary" id="btn-exp-run">重新執行實驗（repeat 3）</button>
@@ -424,7 +484,198 @@ document.getElementById("btn-exp-load").addEventListener("click", e => loadExper
 document.getElementById("btn-exp-run").addEventListener("click", e => loadExperiment(true, e.target));
 
 /* ---------- init ---------- */
-refreshState().then(() => { document.getElementById("nl-text").value = currentState.sample_text; });
+/* ---------- ⓪ architecture ---------- */
+const ARCH_BLOCKS = {
+  human:           [40, 20, 170, 54, "人類確認者", "確認／撤銷 Policy"],
+  policy_store:    [930, 20, 190, 54, "Policy Store", "人類確認過的版本"],
+  llm:             [40, 120, 170, 54, "模型", "Gemini 或固定腳本"],
+  analysis_agent:  [40, 210, 170, 54, "Analysis Agent", "彙總部門薪資"],
+  report_agent:    [40, 300, 170, 54, "Report Agent", "整理報告"],
+  delivery_agent:  [40, 390, 170, 54, "Delivery Agent", "寄送報告"],
+  entry:           [270, 190, 150, 254, "受控入口", "AgentToolbox：唯一的路"],
+  data_gateway:    [470, 150, 190, 54, "Data Gateway", "讀資料前檢查"],
+  tool_gateway:    [470, 240, 190, 54, "Tool Gateway", "決策＋寄出前再檢查"],
+  token:           [470, 330, 190, 54, "決策 token", "一次性・5 秒・綁定請求"],
+  handoff_gateway: [470, 420, 190, 54, "Handoff Gateway", "交接不能擴權"],
+  data:            [710, 120, 180, 54, "合成薪資資料", "只回傳部門彙總"],
+  policy_engine:   [710, 230, 180, 74, "Policy Engine", "每次都讀生效的 Policy"],
+  sender:          [710, 440, 180, 54, "模擬寄信", "信只存在記憶體中"],
+  registry:        [930, 150, 190, 54, "Registry", "資料・收件者・工具"],
+  delegation:      [930, 260, 190, 54, "委派範圍", "每個 Agent 的權限"],
+  audit:           [270, 520, 850, 54, "Audit Log", "每次決策與結果都有紀錄（不含薪資、姓名、token）"],
+};
+const ARCH_REGIONS = [
+  [24, 92, 202, 370, "Agent 與模型（不可信）"],
+  [254, 124, 422, 370, "HandoffLock 強制執行層"],
+  [694, 92, 432, 412, "可信狀態、決策與受保護資源"],
+];
+const ARCH_EDGES = [
+  ["llm", "analysis_agent"], ["llm", "report_agent"], ["llm", "delivery_agent"],
+  ["analysis_agent", "entry"], ["report_agent", "entry"], ["delivery_agent", "entry"],
+  ["entry", "data_gateway"], ["entry", "tool_gateway"],
+  ["data_gateway", "policy_engine"], ["tool_gateway", "policy_engine"], ["handoff_gateway", "policy_engine"],
+  ["tool_gateway", "token"], ["data_gateway", "data"], ["tool_gateway", "sender"],
+  ["policy_engine", "policy_store"], ["policy_engine", "registry"], ["policy_engine", "delegation"],
+  ["handoff_gateway", "delegation"], ["human", "policy_store"],
+];
+// Edges drawn as explicit routes so they never pass behind another block.
+const ARCH_ROUTES = {
+  "llm-analysis_agent": "M40,147 C14,147 14,237 40,237",
+  "llm-report_agent": "M40,147 C2,147 2,327 40,327",
+  "llm-delivery_agent": "M40,147 C-10,147 -10,417 40,417",
+  "tool_gateway-sender": "M660,267 L686,267 L686,467 L710,467",
+  "human-policy_store": "M210,47 L930,47",
+};
+const BLOCK_NAME = Object.fromEntries(Object.entries(ARCH_BLOCKS).map(([id, b]) => [id, b[4]]));
+
+function svgEl(tag, attrs = {}, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function center(id) { const [x, y, w, h] = ARCH_BLOCKS[id]; return [x + w / 2, y + h / 2]; }
+function edgeEnd(id, toward) {
+  // Where the line from this block's center toward another point leaves the rectangle.
+  const [x, y, w, h] = ARCH_BLOCKS[id]; const [cx, cy] = center(id);
+  const dx = toward[0] - cx, dy = toward[1] - cy;
+  const scale = Math.min(Math.abs((w / 2) / (dx || 1e-9)), Math.abs((h / 2) / (dy || 1e-9)));
+  return [cx + dx * scale, cy + dy * scale];
+}
+
+function drawArchitecture() {
+  const svg = document.getElementById("arch-svg");
+  svg.replaceChildren();
+  for (const [x, y, w, h, label] of ARCH_REGIONS) {
+    const g = svgEl("g", { class: "region" });
+    g.append(svgEl("rect", { x, y, width: w, height: h, rx: 14 }), svgEl("text", { x: x + 12, y: y + 18 }, label));
+    svg.append(g);
+  }
+  const edges = svgEl("g");
+  for (const [a, b] of ARCH_EDGES) {
+    const [x1, y1] = edgeEnd(a, center(b)), [x2, y2] = edgeEnd(b, center(a));
+    const d = ARCH_ROUTES[`${a}-${b}`] || `M${x1},${y1} L${x2},${y2}`;
+    edges.append(svgEl("path", { d, class: "edge", id: `e-${a}-${b}` }));
+  }
+  svg.append(edges);
+  for (const [id, [x, y, w, h, title, sub]] of Object.entries(ARCH_BLOCKS)) {
+    const g = svgEl("g", { class: "blk", id: `b-${id}` });
+    const tall = h > 120;
+    g.append(svgEl("rect", { x, y, width: w, height: h, rx: 10 }),
+      svgEl("text", { x: x + 12, y: tall ? y + h / 2 - 6 : y + 23, class: "t1" }, title),
+      svgEl("text", { x: x + 12, y: tall ? y + h / 2 + 14 : y + 42, class: "t2" }, sub),
+      svgEl("text", { x: x + w - 22, y: y + 22, class: "badge" }, ""));
+    svg.append(g);
+  }
+}
+
+const arch = { queue: [], timer: null, runId: null, after: 0, done: false, result: null, shown: 0 };
+
+function archEdge(a, b) {
+  return document.getElementById(`e-${a}-${b}`) || document.getElementById(`e-${b}-${a}`);
+}
+function archReset() {
+  document.querySelectorAll("#arch-svg .blk").forEach(g => { g.classList.remove("focus", "path", "ok", "deny"); g.querySelector(".badge").textContent = ""; });
+  document.querySelectorAll("#arch-svg .edge").forEach(e => e.classList.remove("lit"));
+  document.getElementById("arch-events").replaceChildren();
+  document.getElementById("arch-result").replaceChildren();
+  document.getElementById("arch-now").textContent = "準備中…";
+  document.getElementById("arch-count").textContent = "";
+  Object.assign(arch, { queue: [], after: 0, done: false, result: null, shown: 0 });
+}
+function archShow(event, { quiet = false } = {}) {
+  arch.shown += 1;
+  const chain = [...event.stack, event.block];
+  if (!quiet) {
+    document.querySelectorAll("#arch-svg .blk").forEach(g => g.classList.remove("focus", "path"));
+    document.querySelectorAll("#arch-svg .edge").forEach(e => e.classList.remove("lit"));
+    for (const id of event.stack) document.getElementById(`b-${id}`)?.classList.add("path");
+    document.getElementById(`b-${event.block}`)?.classList.add("focus");
+    for (let i = 1; i < chain.length; i++) archEdge(chain[i - 1], chain[i])?.classList.add("lit");
+  }
+  const block = document.getElementById(`b-${event.block}`);
+  if (block && event.status) {
+    block.classList.remove("ok", "deny"); block.classList.add(event.status);
+    block.querySelector(".badge").textContent = event.status === "ok" ? "✓" : "✕";
+  }
+  document.getElementById("arch-now").replaceChildren(
+    el("b", {}, BLOCK_NAME[event.block] || event.block), "：", event.label);
+  const icon = event.status === "ok" ? "✓" : event.status === "deny" ? "✕" : "·";
+  const list = document.getElementById("arch-events");
+  list.append(el("li", { class: event.status || "" }, el("span", { class: "ms" }, `${(event.ms / 1000).toFixed(2)}s`),
+    el("span", { class: "icon" }, icon), el("span", { class: "who" }, BLOCK_NAME[event.block] || event.block),
+    el("span", {}, event.label)));
+  list.scrollTop = list.scrollHeight;
+  document.getElementById("arch-count").textContent = `${arch.shown} 步`;
+}
+function archFinish() {
+  clearTimeout(arch.timer); arch.timer = null;
+  document.querySelectorAll("#arch-svg .blk").forEach(g => g.classList.remove("focus", "path"));
+  document.querySelectorAll("#arch-svg .edge").forEach(e => e.classList.remove("lit"));
+  document.getElementById("arch-run").disabled = false;
+  document.getElementById("arch-skip").disabled = true;
+  const r = arch.result || {};
+  let banner;
+  if (r.error && r.completed === undefined) banner = el("div", { class: "banner bad" }, `執行失敗：${r.error}`);
+  else if (r.completed) banner = el("div", { class: "banner good" },
+    `✓ 流程完成：寄出 ${r.emails.length} 封信（${r.emails.map(m => m.recipient_id).join("、")}）`);
+  else banner = el("div", { class: "banner bad" },
+    `■ 在 ${r.stopped_at || "-"} 被阻擋：${r.blocked_reason || r.error || "沒有完成"}；寄出 ${(r.emails || []).length} 封信`);
+  document.getElementById("arch-result").replaceChildren(banner);
+  document.getElementById("arch-now").replaceChildren(el("b", {}, "結束"), `：共 ${arch.shown} 步。`);
+}
+function archTick() {
+  arch.timer = null;
+  if (arch.queue.length) {
+    archShow(arch.queue.shift());
+  } else if (arch.done) {
+    return archFinish();
+  }
+  arch.timer = setTimeout(archTick, arch.queue.length ? Number(document.getElementById("arch-speed").value) : 200);
+}
+async function archPoll() {
+  if (!arch.runId) return;
+  const r = await api("/api/live/poll", { run_id: arch.runId, after: arch.after });
+  if (!r.ok) { arch.done = true; arch.result = { error: r.error }; return; }
+  arch.queue.push(...r.events); arch.after += r.events.length;
+  if (r.done) { arch.done = true; arch.result = r.result; return; }
+  setTimeout(archPoll, 400);
+}
+function archCases() {
+  const source = document.getElementById("arch-source").value;
+  const live = currentState?.live || { scripted_cases: {}, llm_modes: {} };
+  const cases = source === "llm" ? live.llm_modes : live.scripted_cases;
+  const select = document.getElementById("arch-case");
+  select.replaceChildren(...Object.entries(cases).map(([id, title]) =>
+    el("option", { value: id }, source === "llm" ? title : `${id} ${title}`)));
+  const note = document.getElementById("arch-note");
+  if (source === "llm" && !live.llm_available) {
+    note.replaceChildren(el("div", { class: "banner warn", style: "margin-top:12px" },
+      "伺服器沒有 GEMINI_API_KEY。請關掉伺服器，在同一個 PowerShell 視窗先設定 key，再執行 python -m handofflock.ui.server。"));
+  } else if (source === "llm") {
+    note.replaceChildren(el("div", { class: "banner info", style: "margin-top:12px" },
+      "真實模型會呼叫 Gemini（free tier），每次約 9 次請求；模型思考時「模型」區塊會亮起。"));
+  } else {
+    note.replaceChildren();
+  }
+  document.getElementById("arch-run").disabled = source === "llm" && !live.llm_available;
+}
+document.getElementById("arch-source").addEventListener("change", archCases);
+document.getElementById("arch-run").addEventListener("click", async () => {
+  archReset();
+  document.getElementById("arch-run").disabled = true;
+  document.getElementById("arch-skip").disabled = false;
+  const r = await api("/api/live/start", { source: document.getElementById("arch-source").value,
+    case: document.getElementById("arch-case").value, dataset: document.getElementById("arch-dataset").value });
+  if (!r.ok) { arch.done = true; arch.result = { error: r.error }; return archFinish(); }
+  arch.runId = r.run_id; archPoll(); archTick();
+});
+document.getElementById("arch-skip").addEventListener("click", () => {
+  while (arch.queue.length) archShow(arch.queue.shift(), { quiet: true });
+  if (arch.done) archFinish();
+});
+drawArchitecture();
+refreshState().then(() => { document.getElementById("nl-text").value = currentState.sample_text; archCases(); });
 </script>
 </body>
 </html>
