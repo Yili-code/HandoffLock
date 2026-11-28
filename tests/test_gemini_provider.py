@@ -129,7 +129,7 @@ def test_gemini_runs_the_legal_flow_through_chat_completions(gemini_stub):
         (FINANCE, "Engineering: 88,000\nFinance: 78,000")]
     assert {r["path"] for r in requests} == {"/v1beta/openai/chat/completions"}
     assert {r["auth"] for r in requests} == {"Bearer test-key-not-real"}
-    assert {r["body"]["model"] for r in requests} == {"gemini-3.8-flash"}
+    assert {r["body"]["model"] for r in requests} == {"gemini-3.5-flash-lite"}
     tools = {tool["function"]["name"] for tool in requests[0]["body"]["tools"]}
     assert tools == {"handofflock_request", "request_handoff"}
 

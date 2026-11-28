@@ -1,7 +1,7 @@
 """Check a Gemini API key step by step, without the Agents SDK.
 
     $env:GEMINI_API_KEY = "..."
-    python -m handofflock.adapters.check_gemini [--model gemini-3.8-flash]
+    python -m handofflock.adapters.check_gemini [--model gemini-3.5-flash-lite]
 
 Three short requests to Google's OpenAI-compatible endpoint, each with its own
 timeout, so a stuck LLM run can be narrowed down to the key, the model name or
@@ -20,7 +20,7 @@ import urllib.request
 # Same values as openai_agents.PROVIDERS / GEMINI_BASE_URL (a test keeps them equal);
 # repeated here so this check runs even before the Agents SDK is installed.
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
-DEFAULT_MODEL = "gemini-3.8-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 PING_TOOL = {"type": "function", "function": {
     "name": "ping", "description": "Return a word.",

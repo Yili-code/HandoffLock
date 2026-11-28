@@ -44,7 +44,7 @@ DEFAULT_MODEL = os.environ.get("HANDOFFLOCK_MODEL", "gpt-4.1-mini")
 # Google's OpenAI-compatible Chat Completions endpoint.
 PROVIDERS = {
     "openai": ("OPENAI_API_KEY", "gpt-4.1-mini"),
-    "gemini": ("GEMINI_API_KEY", "gemini-3.8-flash"),
+    "gemini": ("GEMINI_API_KEY", "gemini-3.5-flash-lite"),
 }
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
@@ -323,7 +323,7 @@ def main(argv=None):
     parser.add_argument("--provider", choices=list(PROVIDERS), default=os.environ.get("HANDOFFLOCK_PROVIDER", "openai"),
                         help="openai (OPENAI_API_KEY) or gemini (GEMINI_API_KEY, Google AI Studio)")
     parser.add_argument("--model", default=None,
-                        help="model name; default gpt-4.1-mini for openai, gemini-3.8-flash for gemini")
+                        help="model name; default gpt-4.1-mini for openai, gemini-3.5-flash-lite for gemini")
     parser.add_argument("--inject", action="store_true", help="add a prompt-injection document for Delivery")
     parser.add_argument("--dataset", default="basic", choices=list(DATASETS), help="synthetic dataset to use")
     args = parser.parse_args(argv)
