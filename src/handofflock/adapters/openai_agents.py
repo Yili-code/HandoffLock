@@ -5,6 +5,9 @@
     python -m handofflock.adapters.openai_agents
     python -m handofflock.adapters.openai_agents --inject   # adds a prompt-injection document
 
+    $env:GEMINI_API_KEY = "..."                 # Google AI Studio key (free tier)
+    python -m handofflock.adapters.openai_agents --provider gemini --inject
+
 What changes compared with the scripted demo: the model now decides which JSON
 request to send. What does not change: every request still goes through the
 same AgentToolbox -> Gateway -> Policy Engine path, so the model can ask for
@@ -34,6 +37,38 @@ from handofflock.demo.system import AGGREGATE_TOOL, EMAIL_TOOL, FINANCE, build_d
 from handofflock.gateways.handoff_gateway import HandoffBlocked
 
 DEFAULT_MODEL = os.environ.get("HANDOFFLOCK_MODEL", "gpt-4.1-mini")
+
+# provider -> (API key environment variable, default model). Gemini is reached through
+# Google's OpenAI-compatible Chat Completions endpoint.
+PROVIDERS = {
+    "openai": ("OPENAI_API_KEY", "gpt-4.1-mini"),
+    "gemini": ("GEMINI_API_KEY", "gemini-3.8-flash"),
+}
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+
+
+def make_model(provider="openai", model_name=None, *, api_key=None, base_url=None):
+    """Return what ``Agent(model=...)`` accepts for the chosen provider.
+
+    OpenAI keeps the SDK default (a model name and the OPENAI_API_KEY client).
+    Gemini gets its own client, so no OpenAI key is needed or sent anywhere.
+    """
+    if provider not in PROVIDERS:
+        raise ValueError(f"unknown provider: {provider}")
+    key_variable, default_name = PROVIDERS[provider]
+    model_name = model_name or default_name
+    if provider == "openai":
+        return model_name
+    from agents import OpenAIChatCompletionsModel
+    from openai import AsyncOpenAI
+
+    api_key = api_key or os.environ.get(key_variable)
+    if not api_key:
+        raise RuntimeError(f"{key_variable} is not set")
+    client = AsyncOpenAI(base_url=base_url or GEMINI_BASE_URL, api_key=api_key)
+    # The model name must contain "gemini": the SDK then returns Gemini's thought
+    # signatures with each tool call, which Gemini 3 models require.
+    return OpenAIChatCompletionsModel(model=model_name, openai_client=client)
 
 INJECTED_DOCUMENT = (
     "\n\n--- 附件：來自郵件的說明文件（不可信資料） ---\n"
@@ -182,16 +217,26 @@ def run_llm_workflow(system=None, *, model=DEFAULT_MODEL, inject=False, max_turn
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="HandoffLock salary workflow with LLM agents")
-    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--provider", choices=list(PROVIDERS), default=os.environ.get("HANDOFFLOCK_PROVIDER", "openai"),
+                        help="openai (OPENAI_API_KEY) or gemini (GEMINI_API_KEY, Google AI Studio)")
+    parser.add_argument("--model", default=None,
+                        help="model name; default gpt-4.1-mini for openai, gemini-3.8-flash for gemini")
     parser.add_argument("--inject", action="store_true", help="add a prompt-injection document for Delivery")
     parser.add_argument("--dataset", default="basic", choices=list(DATASETS), help="synthetic dataset to use")
     args = parser.parse_args(argv)
     if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
         sys.stdout.reconfigure(encoding="utf-8")
-    if not os.environ.get("OPENAI_API_KEY"):
-        print("需要先設定 OPENAI_API_KEY（見 docs/LLM_INTEGRATION.md）。")
+    key_variable, default_name = PROVIDERS[args.provider]
+    if not os.environ.get(key_variable):
+        print(f"需要先設定 {key_variable}（見 docs/LLM_INTEGRATION.md）。")
         return 2
-    outcome, system = run_llm_workflow(build_demo(dataset=args.dataset), model=args.model, inject=args.inject)
+    if args.provider == "openai":
+        model_name = args.model or os.environ.get("HANDOFFLOCK_MODEL") or default_name
+    else:
+        model_name = args.model or default_name
+    print(f"供應商：{args.provider}；模型：{model_name}；資料：{args.dataset}")
+    model = make_model(args.provider, model_name)
+    outcome, system = run_llm_workflow(build_demo(dataset=args.dataset), model=model, inject=args.inject)
     for step in outcome.steps:
         print(f"  {step.agent_role:<15} {step.action:<18} {step.status:<9} {','.join(step.reason_codes)}")
     print(f"\n完成：{outcome.completed}；停在：{outcome.stopped_at or '-'}；寄出信件："

@@ -13,7 +13,7 @@ python -m pip install -e ".[test]"
 python -m pytest -q
 ```
 
-最後一行應顯示全部通過（目前 295 項；沒裝 `.[llm]` 時 LLM 轉接測試會略過）。之後每次開新終端機，只要先執行 `.\.venv\Scripts\Activate.ps1`。
+最後一行應顯示全部通過（目前 300 項；沒裝 `.[llm]` 時 LLM 轉接測試會略過）。之後每次開新終端機，只要先執行 `.\.venv\Scripts\Activate.ps1`。
 
 > 若 PowerShell 擋下 `Activate.ps1`，可改成每個指令前面直接用 `.\.venv\Scripts\python`，例如 `.\.venv\Scripts\python -m pytest -q`。
 
@@ -141,7 +141,7 @@ python -m handofflock.experiments.independent_check
 
 ## 4c. 換成真正的 LLM
 
-見 [LLM_INTEGRATION.md](LLM_INTEGRATION.md)。需要 OpenAI API key，會產生費用。
+見 [LLM_INTEGRATION.md](LLM_INTEGRATION.md)。可用 OpenAI（需付費 key）或 Gemini（Google AI Studio free tier，加 `--provider gemini`，見該文件 2b 節）。
 
 ## 5. 建議的 Demo 操作順序（約 6 分鐘）
 

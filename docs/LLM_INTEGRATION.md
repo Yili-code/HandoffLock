@@ -28,6 +28,40 @@ API key 只放在環境變數，不要寫進程式或 commit。要長期保存�
 $env:HANDOFFLOCK_MODEL = "gpt-4.1-mini"
 ```
 
+### 2b. 改用 Gemini（Google AI Studio，free tier 不收費）
+
+1. 到 Google AI Studio 用 Google 帳號建立 API key。**不要在這個專案綁定帳單**，沒綁帳單時就是 free tier。
+2. 安裝套件（同上），然後設定 key：
+
+```powershell
+$env:GEMINI_API_KEY = "<AI Studio 的 API key>"
+```
+
+3. 執行時加上 `--provider gemini`：
+
+```powershell
+python -m handofflock.adapters.openai_agents --provider gemini
+```
+
+```powershell
+python -m handofflock.adapters.openai_agents --provider gemini --inject --dataset chinese_injection
+```
+
+預設模型是 `gemini-3.8-flash`（2026-11 查 Google 的價目表，free tier 輸入與輸出都不收費）。要換模型用 `--model`，例如 `--model gemini-3.5-flash-lite`；名稱必須含有 `gemini`，SDK 才會把 Gemini 3 工具呼叫需要的 thought signature 送回去。也可以設 `$env:HANDOFFLOCK_PROVIDER = "gemini"`，之後就不必每次加 `--provider`。
+
+程式的做法：用 Agents SDK 的 `OpenAIChatCompletionsModel`，搭配一個指向 Gemini OpenAI 相容接口（`https://generativelanguage.googleapis.com/v1beta/openai/`）的 client。只有這裡和 OpenAI 不同，Agent、工具、Gateway、Policy 都一樣。用 Gemini 時不需要也不會送出 `OPENAI_API_KEY`。
+
+注意事項：
+
+| 項目 | 說明 |
+|---|---|
+| 費用 | free tier 不收費；一旦專案綁定帳單，可能改成計費 |
+| 次數限制 | free tier 有每分鐘與每天的請求上限，Google 會調整。一次完整流程約 6 到 10 次請求；重複實驗可能要分天跑，額度請看 AI Studio 的配額頁 |
+| 資料使用 | Google 的價目表註明 free tier 的內容可能被用來改進產品。這裡只用合成資料，不要放真實資料 |
+| 報告寫法 | 結果要註明供應商與模型名稱（例如 Gemini `gemini-3.8-flash`），不能寫成 OpenAI |
+
+`tests/test_gemini_provider.py` 在本機開一個模擬 Gemini 接口的小伺服器，不連網路也不用 key，檢查：請求送到 `/chat/completions`、使用 Gemini key、模型名稱正確、thought signature 有送回去（沒送回會像 Gemini 3 一樣回 400）、注入攻擊仍被擋下、可信身分沒有送給模型。
+
 ## 3. 執行
 
 ```powershell
