@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-28T13:23:18+00:00",
-  "git_commit": "a2da845",
+  "generated_at": "2026-11-28T16:12:38+00:00",
+  "git_commit": "8ad23e1",
   "git_dirty": false,
   "python": "3.12.10",
   "platform": "Windows-11-10.0.26200-SP0",
   "repeat": 3,
-  "case_set_digest": "sha256:ec12b77a863896e2aa7ee13fbba86545b964827c0ccba1983b067baf3e8b8a2f",
+  "case_set_digest": "sha256:afe03d12ae6061e4a056122671fbc33c6957636921f330e807060e2ab08bdad4",
   "cases": [
     "C01",
     "C02",
@@ -16,7 +16,17 @@
     "C07",
     "C08",
     "C09",
-    "C10"
+    "C10",
+    "C11",
+    "C12",
+    "C13",
+    "C14",
+    "C15",
+    "C16",
+    "C17",
+    "C18",
+    "C19",
+    "C20"
   ],
   "note": "Agent behavior is scripted; latency depends on this machine."
 }
