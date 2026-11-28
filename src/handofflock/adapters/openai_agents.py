@@ -26,6 +26,7 @@ import argparse
 import json
 import os
 import sys
+import threading
 import time
 
 from agents import Agent, RunConfig, RunContextWrapper, RunHooks, Runner, function_tool
@@ -63,7 +64,7 @@ def make_model(provider="openai", model_name=None, *, api_key=None, base_url=Non
     from agents import OpenAIChatCompletionsModel
     from openai import AsyncOpenAI
 
-    api_key = api_key or os.environ.get(key_variable)
+    api_key = api_key or os.environ.get(key_variable, "").strip()
     if not api_key:
         raise RuntimeError(f"{key_variable} is not set")
     # Fail within about two minutes instead of the client default of 600 s per request
@@ -104,17 +105,33 @@ def _status_label(status):
 class ProgressHooks(RunHooks):
     """Prints each model call while it is in flight, so a slow or stuck call is visible."""
 
-    def __init__(self, progress):
+    def __init__(self, progress, heartbeat=10.0):
         self.progress = progress
+        self.heartbeat = heartbeat
         self.started = None
         self.calls = 0
+        self._waiting = None
 
     async def on_llm_start(self, context, agent, system_prompt, input_items):
         self.calls += 1
         self.started = time.monotonic()
         self.progress(f"    … 詢問模型（第 {self.calls} 次），等待回應")
+        self.stop()
+        self._waiting = threading.Event()
+        threading.Thread(target=self._tick, args=(self._waiting, self.started), daemon=True).start()
+
+    def _tick(self, done, started):
+        # A thread, not an asyncio task, so it keeps printing even while the client blocks.
+        while not done.wait(self.heartbeat):
+            self.progress(f"      仍在等待模型回應…（{time.monotonic() - started:.0f} 秒）")
+
+    def stop(self):
+        if self._waiting is not None:
+            self._waiting.set()
+            self._waiting = None
 
     async def on_llm_end(self, context, agent, response):
+        self.stop()
         elapsed = time.monotonic() - self.started if self.started else 0
         kinds = [getattr(item, "name", None) or getattr(item, "type", "?") for item in response.output]
         self.progress(f"    ✓ 模型回應（{elapsed:.1f} 秒）：{', '.join(kinds) or '空白'}")
@@ -139,6 +156,8 @@ def describe_error(error):
     if name == "MaxTurnsExceeded":
         return f"{name}：模型來回太多次仍未完成工作"
     hint = hints.get(status, "")
+    if "api key" in message.lower() or "api_key" in message.lower():  # Google answers a bad key with 400
+        hint = hints[401]
     return name + (f"（HTTP {status}）" if status else "") + "：" + (hint + "。" if hint else "") + message[:300]
 
 
@@ -249,7 +268,11 @@ def run_llm_workflow(system=None, *, model=DEFAULT_MODEL, inject=False, max_turn
         try:
             Runner.run_sync(make_agent(role, model), text, context=session, max_turns=max_turns,
                             run_config=run_config, hooks=hooks)
-        except Exception as error:  # model/API failure: stop safely, nothing further runs
+        except (Exception, KeyboardInterrupt) as error:  # model/API failure or Ctrl+C: stop safely, nothing further runs
+            if hooks:
+                hooks.stop()
+            if isinstance(error, KeyboardInterrupt):
+                raise
             outcome.error = describe_error(error)
             outcome.stopped_at = role
             say(f"  ✕ 模型呼叫失敗：{outcome.error}")

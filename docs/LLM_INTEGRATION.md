@@ -60,12 +60,18 @@ python -m handofflock.adapters.openai_agents --provider gemini --inject --datase
 | 資料使用 | Google 的價目表註明 free tier 的內容可能被用來改進產品。這裡只用合成資料，不要放真實資料 |
 | 報告寫法 | 結果要註明供應商與模型名稱（例如 Gemini `gemini-3.8-flash`），不能寫成 OpenAI |
 
+第一次使用或卡住時，先跑連線檢查。它不需要 Agents SDK，分三步（key 是否有效、模型能否回答、模型能否呼叫工具），每步最多 20 秒，並說明失敗原因：
+
+```powershell
+python -m handofflock.adapters.check_gemini
+```
+
 執行時每一步都會即時顯示：哪個 Agent 開始、第幾次詢問模型與等了幾秒、模型送出的請求被允許或拒絕、交接結果。單次模型呼叫最多等 60 秒、失敗只重試 1 次，所以不會再無聲卡住好幾分鐘。失敗時會停止流程並顯示原因：
 
 | 訊息 | 處理 |
 |---|---|
 | `HTTP 429` | 超過 free tier 限制。等一兩分鐘再跑，或用 `--model` 換模型 |
-| `HTTP 401` / `403` | key 錯誤或沒有權限。重新複製 key、重新設定 `GEMINI_API_KEY` |
+| `HTTP 401` / `403`，或 `HTTP 400` 且提到 API key | key 錯誤或沒有權限。重新複製 key、重新設定 `GEMINI_API_KEY` |
 | `HTTP 404` | 模型名稱不存在，用 `--model` 換成 AI Studio 列出的名稱 |
 | `HTTP 400` | 請求格式不被接受，把完整訊息回報給組員 |
 | `逾時` | 網路或服務太慢，稍後再試 |

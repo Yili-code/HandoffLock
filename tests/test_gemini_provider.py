@@ -52,9 +52,22 @@ def gemini_stub():
         def log_message(self, *args):
             pass
 
+        def _authorized(self):
+            if self.headers.get("Authorization") == "Bearer test-key-not-real":
+                return True
+            self._reply(401, {"error": {"code": 401, "message": "API key not valid. Please pass a valid API key."}})
+            return False
+
+        def do_GET(self):
+            if self._authorized():
+                self._reply(200, {"object": "list", "data": [{"id": "models/gemini-3.8-flash"},
+                                                             {"id": "models/gemini-3.5-flash-lite"}]})
+
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             requests.append({"path": self.path, "auth": self.headers.get("Authorization"), "body": body})
+            if not self._authorized():
+                return
             # Like Gemini 3: every earlier tool call must come back with its signature.
             for message in body["messages"]:
                 for tool_call in message.get("tool_calls") or []:
@@ -192,3 +205,70 @@ def test_slow_model_times_out_instead_of_hanging(gemini_stub):
                                                         base_url=base_url, timeout=1))
     assert time.monotonic() - started < 10
     assert "逾時" in outcome.error and system.sender.inbox == []
+
+
+def test_waiting_for_the_model_prints_a_heartbeat():
+    import asyncio
+    from types import SimpleNamespace
+
+    from handofflock.adapters.openai_agents import ProgressHooks
+
+    lines = []
+    hooks = ProgressHooks(lines.append, heartbeat=0.1)
+    asyncio.run(hooks.on_llm_start(None, None, None, []))
+    time.sleep(0.45)
+    asyncio.run(hooks.on_llm_end(None, None, SimpleNamespace(output=[])))
+    waiting = [line for line in lines if "仍在等待" in line]
+    time.sleep(0.3)
+    assert len(waiting) >= 2
+    assert len([line for line in lines if "仍在等待" in line]) == len(waiting)  # stopped after the reply
+
+
+def test_check_tool_passes_all_three_steps(gemini_stub):
+    from handofflock.adapters.check_gemini import check
+
+    base_url, turns, _ = gemini_stub
+    turns.extend(["OK", ("ping", {"word": "hello"})])
+    lines = []
+    assert check("test-key-not-real", "gemini-3.8-flash", base_url=base_url, out=lines.append)
+    text = "\n".join(lines)
+    assert "包含此模型" in text and "呼叫了 ping" in text and "全部通過" in text
+
+
+def test_check_tool_explains_a_bad_key_without_printing_it(gemini_stub):
+    from handofflock.adapters.check_gemini import check
+
+    base_url, _, _ = gemini_stub
+    lines = []
+    assert not check("AQ.wrong-key", "gemini-3.8-flash", base_url=base_url, out=lines.append)
+    text = "\n".join(lines)
+    assert "HTTP 401" in text and "key 無效" in text and "AQ.wrong-key" not in text
+
+
+def test_check_tool_reports_a_stuck_model_within_its_timeout(gemini_stub):
+    from handofflock.adapters.check_gemini import check
+
+    base_url, turns, _ = gemini_stub
+    turns.append(("sleep", 3))
+    lines = []
+    started = time.monotonic()
+    assert not check("test-key-not-real", "gemini-3.8-flash", base_url=base_url, timeout=1, out=lines.append)
+    assert time.monotonic() - started < 5
+    assert any("沒有回應" in line for line in lines)
+
+
+def test_check_tool_uses_the_same_endpoint_and_default_model():
+    from handofflock.adapters import check_gemini, openai_agents
+
+    assert check_gemini.GEMINI_BASE_URL == openai_agents.GEMINI_BASE_URL
+    assert check_gemini.DEFAULT_MODEL == openai_agents.PROVIDERS["gemini"][1]
+
+
+def test_google_style_bad_key_400_is_explained_as_a_key_problem():
+    from handofflock.adapters.openai_agents import describe_error
+
+    class FakeError(Exception):
+        status_code = 400
+        message = "API key not valid. Please pass a valid API key."
+
+    assert "API key 無效" in describe_error(FakeError())
