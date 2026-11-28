@@ -94,6 +94,7 @@
   .blk .t1 { font-size: 14px; font-weight: 700; fill: var(--ink); }
   .blk .t2 { font-size: 11.5px; fill: var(--ink-2); }
   .blk .badge { font-size: 15px; font-weight: 700; }
+  .blk.visited rect { fill: #f0f4fb; stroke: #a9bfe3; }
   .blk.path rect { fill: #eaf1fc; stroke: #8fb0e8; }
   .blk.focus rect { fill: #2a63c4; stroke: #1d4b96; stroke-width: 2.5; }
   .blk.focus .t1, .blk.focus .t2 { fill: #fff; }
@@ -137,7 +138,8 @@
     <div class="card">
       <h2>HandoffLock 架構：系統跑到哪裡，哪個元件就亮起來</h2>
       <p class="hint">按「開始」後，系統會真的執行一次流程，並記錄每一次呼叫經過哪個元件；圖上依實際順序亮起。
-        <b class="k-focus">深藍</b>＝正在處理、<b class="k-path">淺藍</b>＝在這次呼叫的路徑上、<b class="k-ok">綠框 ✓</b>＝允許、<b class="k-deny">紅框 ✕</b>＝拒絕。</p>
+        <b class="k-focus">深藍</b>＝正在處理、<b class="k-path">淺藍</b>＝在這次呼叫的路徑上、<b class="k-ok">綠框 ✓</b>＝允許、<b class="k-deny">紅框 ✕</b>＝拒絕；
+        跑完後，這次有用到的元件會保留<b class="k-path">淺藍底</b>。Agent 只送出請求、不做判斷，所以不會有 ✓／✕。</p>
       <div class="row arch-controls">
         <label>執行者 <select id="arch-source">
           <option value="scripted">固定腳本 Agent</option>
@@ -575,7 +577,7 @@ function archEdge(a, b) {
   return document.getElementById(`e-${a}-${b}`) || document.getElementById(`e-${b}-${a}`);
 }
 function archReset() {
-  document.querySelectorAll("#arch-svg .blk").forEach(g => { g.classList.remove("focus", "path", "ok", "deny"); g.querySelector(".badge").textContent = ""; });
+  document.querySelectorAll("#arch-svg .blk").forEach(g => { g.classList.remove("focus", "path", "ok", "deny", "visited"); g.querySelector(".badge").textContent = ""; });
   document.querySelectorAll("#arch-svg .edge").forEach(e => e.classList.remove("lit"));
   document.getElementById("arch-events").replaceChildren();
   document.getElementById("arch-result").replaceChildren();
@@ -594,6 +596,7 @@ function archShow(event, { quiet = false } = {}) {
     for (let i = 1; i < chain.length; i++) archEdge(chain[i - 1], chain[i])?.classList.add("lit");
   }
   const block = document.getElementById(`b-${event.block}`);
+  block?.classList.add("visited");
   if (block && event.status) {
     block.classList.remove("ok", "deny"); block.classList.add(event.status);
     block.querySelector(".badge").textContent = event.status === "ok" ? "✓" : "✕";
