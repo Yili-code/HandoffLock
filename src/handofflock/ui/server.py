@@ -12,6 +12,7 @@ the fixed demo principal ``human_policy_owner``; this is not a login system.
 import argparse
 import json
 import secrets
+import socket
 import sys
 import threading
 import webbrowser
@@ -295,10 +296,21 @@ def make_handler(state: UIState, token: str):
     return Handler
 
 
+class _ExclusiveServer(ThreadingHTTPServer):
+    # Python sets SO_REUSEADDR, which on Windows lets a second server bind the same
+    # port silently; the browser may then reach the other one. Refuse instead.
+    allow_reuse_address = False
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def create_server(*, port=8765, db=":memory:", results_dir=None):
     token = secrets.token_urlsafe(24)
     state = UIState(db, results_dir)
-    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(state, token))
+    server = _ExclusiveServer(("127.0.0.1", port), make_handler(state, token))
     return server, state, token
 
 
@@ -308,7 +320,12 @@ def main(argv=None):
     parser.add_argument("--db", default=":memory:", help="SQLite file to keep confirmed policies")
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args(argv)
-    server, _, _ = create_server(port=args.port, db=args.db)
+    try:
+        server, _, _ = create_server(port=args.port, db=args.db)
+    except OSError:
+        print(f"port {args.port} 已經被另一個程式使用（可能是另一個 HandoffLock 伺服器還開著）。"
+              f"請先關掉它，或改用其他 port，例如：--port {args.port + 1}")
+        return 1
     url = f"http://127.0.0.1:{args.port}/"
     print(f"HandoffLock UI: {url}  （按 Ctrl+C 結束）")
     if not args.no_browser:

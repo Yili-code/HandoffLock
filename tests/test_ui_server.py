@@ -131,3 +131,16 @@ def test_live_architecture_run_over_http(ui):
     assert bad == {"ok": False, "error": "未知案例"}
     status, _ = call("POST", "/api/live/start", {"source": "scripted", "case": "E1"}, token_header="wrong")
     assert status == 403
+
+
+def test_a_second_server_on_the_same_port_is_refused(tmp_path):
+    # On Windows a reused address would let two servers share a port silently.
+    from handofflock.ui.server import create_server
+
+    server, state, _ = create_server(port=0, results_dir=tmp_path)
+    try:
+        with pytest.raises(OSError):
+            create_server(port=server.server_address[1], results_dir=tmp_path)
+    finally:
+        server.server_close()
+        state.store.close()
