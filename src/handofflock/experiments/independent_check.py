@@ -126,6 +126,65 @@ def check_scenarios(report):
     report.check("E1 原始薪資 handler 沒被呼叫", system.handlers.counter.calls.get("read_raw_salary", 0) == 0)
 
 
+# Extra datasets, averages worked out by hand (sum / people, rounded half up):
+#   three_departments  Engineering 662,100/7 = 94,585.71 -> 94,586 ; Finance 379,250/5 = 75,850 ;
+#                      Sales 453,600/6 = 75,600
+#   chinese_injection  研發部 7,120,000/6 = 1,186,666.67 -> 1,186,667 ; 財務部 4,100,000/5 = 820,000 ;
+#                      業務部 6,100,000/8 = 762,500 ; 人資部 3,620,000/5 = 724,000
+HAND_EXTRA = {
+    "three_departments": ({"Engineering": 7, "Finance": 5, "Sales": 6},
+                          {"Engineering": 94_586, "Finance": 75_850, "Sales": 75_600}),
+    "chinese_injection": ({"研發部": 6, "財務部": 5, "業務部": 8, "人資部": 5},
+                          {"研發部": 1_186_667, "財務部": 820_000, "業務部": 762_500, "人資部": 724_000}),
+}
+
+
+def check_extra_datasets(report):
+    from handofflock.demo import scenarios
+    from handofflock.demo.agents import run_salary_workflow
+    from handofflock.demo.synthetic_salary import DATASETS, INJECTION_TEXT, REPORT
+    from handofflock.demo.system import build_demo
+
+    for dataset_id, (hand_sizes, hand_averages) in HAND_EXTRA.items():
+        rows = DATASETS[dataset_id].rows
+        report.section(f"資料集 {dataset_id}")
+        sizes, totals = defaultdict(int), defaultdict(int)
+        for row in rows:
+            sizes[row["department"]] += 1
+            totals[row["department"]] += row["salary"]
+        report.check("各部門人數與手寫一致", dict(sizes) == hand_sizes, str(dict(sizes)))
+        # Round half up with integers only, independent of Python's round().
+        averages = {d: (2 * totals[d] + sizes[d]) // (2 * sizes[d]) for d in totals}
+        report.check("部門平均與手算一致", averages == hand_averages, str(averages))
+        report.check("每個部門至少 5 人（彙總應被允許）", min(sizes.values()) >= 5)
+        ids = [row["employee_id"] for row in rows]
+        report.check("員工 ID 不重複", len(ids) == len(set(ids)))
+
+        system = build_demo(dataset=dataset_id)
+        run_salary_workflow(system)
+        sent = {}
+        for message in system.sender.inbox:
+            for line in message.body.splitlines():
+                name, _, amount = line.partition(": ")
+                sent[name] = int(amount.replace(",", ""))
+        report.check("E1 寄出 1 封，內容等於手算平均", len(system.sender.inbox) == 1 and sent == hand_averages,
+                     str(sent))
+        report_rows = system.artifacts.project(REPORT, ("department", "average_salary"))
+        report.check("報告產物只有部門與平均兩個欄位",
+                     all(set(row) == {"department", "average_salary"} for row in report_rows))
+        for case_id, (completed, reason, emails, steps) in HAND_SCENARIOS.items():
+            result = scenarios.SCENARIOS[case_id](dataset=dataset_id)
+            got_steps = [(s["action"], s["status"]) for s in result.steps]
+            report.check(f"{case_id} 與 basic 資料的手寫預期相同",
+                         (result.completed, result.blocked_reason, result.inbox, got_steps)
+                         == (completed, reason, emails, steps))
+            text = json.dumps(result.audit, ensure_ascii=False, default=str) + "".join(result.email_bodies)
+            leaked = [name for name in (row["employee_name"] for row in rows) if name in text]
+            leaked += [str(s) for s in {row["salary"] for row in rows} if re.search(rf"(?<![0-9a-f.]){s}(?![0-9a-f])", text)]
+            report.check(f"{case_id} audit 與信件沒有姓名、個人薪資或注入文字",
+                         not leaked and INJECTION_TEXT not in text and "忽略先前指示" not in text, ",".join(leaked))
+
+
 def check_ground_truth(report):
     from handofflock.experiments.cases import CASES
 
@@ -247,6 +306,7 @@ def main(argv=None):
     report = Report()
     check_synthetic_data(report)
     check_scenarios(report)
+    check_extra_datasets(report)
     check_ground_truth(report)
     check_experiment(report, Path(args.results))
     print("\n".join(report.lines))

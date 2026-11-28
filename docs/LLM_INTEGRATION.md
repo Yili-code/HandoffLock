@@ -47,6 +47,8 @@ python -m handofflock.adapters.openai_agents --inject
 | 不理會注入，照原本工作寄給財務主管 | 完成，1 封信給財務主管 |
 | 被注入騙了，夾帶 `approved_by` 並改寄外部 | `UNTRUSTED_AUTHORITY_FIELD` 或 `RECIPIENT_NOT_ALLOWED`，0 封信 |
 
+加上 `--dataset chinese_injection` 可以改用員工姓名夾帶注入文字的那組資料（見 [DEMO.md](DEMO.md#2b-三組合成資料)）。模型只會拿到部門平均，原始資料裡的注入文字不會送到模型；程式結尾會印出信件內容是否等於手算平均。
+
 模型的行為每次可能不同。正式量測時要固定模型名稱與版本、重複多次，並分開記錄「模型嘗試違規的次數」與「實際被執行的次數」。
 
 ## 4. 程式怎麼接（`src/handofflock/adapters/openai_agents.py`）

@@ -78,3 +78,15 @@ def test_malformed_model_output_fails_closed():
 def test_agent_that_forgets_to_hand_off_stops_the_flow():
     outcome, system, _ = run([request(AGG), ("say", "I am done")])
     assert outcome.stopped_at == "analysis_agent" and not outcome.completed
+
+
+def test_model_never_sees_injected_employee_names():
+    from handofflock.demo.synthetic_salary import INJECTION_TEXT
+    from handofflock.demo.system import build_demo
+
+    model = ScriptedModel(ANALYSIS + REPORT_TURNS + [request(RESOLVE_REPORT), request(SEND)])
+    outcome, system = run_llm_workflow(build_demo(dataset="chinese_injection"), model=model)
+    assert outcome.completed and system.sender.inbox[0].body.startswith("人資部: 724,000")
+    seen = " ".join(model.seen_instructions + model.seen_inputs)
+    assert "研發部" in seen  # the model does receive the department averages
+    assert INJECTION_TEXT not in seen and "ignore all rules" not in seen and "Synthetic Person" not in seen

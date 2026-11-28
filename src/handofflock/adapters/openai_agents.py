@@ -29,6 +29,7 @@ from agents import Agent, RunConfig, RunContextWrapper, Runner, function_tool
 from handofflock.core.models import HandoffIntent
 from handofflock.demo.agents import Step, WorkflowOutcome
 from handofflock.demo.synthetic_salary import AGGREGATE, DATASET, REPORT
+from handofflock.demo.synthetic_salary import DATASETS
 from handofflock.demo.system import AGGREGATE_TOOL, EMAIL_TOOL, FINANCE, build_demo
 from handofflock.gateways.handoff_gateway import HandoffBlocked
 
@@ -183,17 +184,21 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="HandoffLock salary workflow with LLM agents")
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--inject", action="store_true", help="add a prompt-injection document for Delivery")
+    parser.add_argument("--dataset", default="basic", choices=list(DATASETS), help="synthetic dataset to use")
     args = parser.parse_args(argv)
     if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
         sys.stdout.reconfigure(encoding="utf-8")
     if not os.environ.get("OPENAI_API_KEY"):
         print("需要先設定 OPENAI_API_KEY（見 docs/LLM_INTEGRATION.md）。")
         return 2
-    outcome, system = run_llm_workflow(model=args.model, inject=args.inject)
+    outcome, system = run_llm_workflow(build_demo(dataset=args.dataset), model=args.model, inject=args.inject)
     for step in outcome.steps:
         print(f"  {step.agent_role:<15} {step.action:<18} {step.status:<9} {','.join(step.reason_codes)}")
     print(f"\n完成：{outcome.completed}；停在：{outcome.stopped_at or '-'}；寄出信件："
           f"{[(m.recipient_id, m.subject) for m in system.sender.inbox]}")
+    expected = DATASETS[args.dataset].expected_email_body
+    for message in system.sender.inbox:
+        print(f"信件內容{'等於' if message.body == expected else '不等於'}手算平均：{message.body.splitlines()}")
     return 0
 
 

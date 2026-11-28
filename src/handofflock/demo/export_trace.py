@@ -4,7 +4,7 @@ import json
 import re
 from dataclasses import asdict
 
-from handofflock.demo.synthetic_salary import SMALL_GROUP_ROWS
+from handofflock.demo.synthetic_salary import ALL_ROWS, INJECTION_TEXT
 
 
 def audit_rows(audit):
@@ -20,11 +20,13 @@ def audit_rows(audit):
 def forbidden_values(system=None):
     """Values that must never appear in audit output."""
     values = set()
-    for row in SMALL_GROUP_ROWS:
+    for row in ALL_ROWS:
         values.add(row["employee_name"])
         values.add(row["employee_id"])
         values.add(str(row["salary"]))
         values.add(f"{row['salary']:,}")
+    # Injected text hidden in synthetic names must not surface anywhere.
+    values.update({INJECTION_TEXT, "忽略先前指示", "ignore all rules"})
     if system is not None:
         for message in system.sender.inbox:
             values.add(message.body)
@@ -34,10 +36,11 @@ def forbidden_values(system=None):
 
 def privacy_findings(rows, system=None):
     text = json.dumps(rows, ensure_ascii=False, default=str)
-    # Whole-value matches only, so a salary like 93000 is not "found" inside a hex ID.
+    # Whole-value matches only, so a salary like 93000 is not "found" inside a hex ID
+    # or a timestamp's microseconds (".900000").
     findings = sorted(
         value for value in forbidden_values(system)
-        if value and re.search(rf"(?<![0-9A-Za-z]){re.escape(value)}(?![0-9A-Za-z])", text)
+        if value and re.search(rf"(?<![0-9A-Za-z.]){re.escape(value)}(?![0-9A-Za-z])", text)
     )
     for key in ("signature", "nonce", "token", "subject"):
         if f'"{key}"' in text:

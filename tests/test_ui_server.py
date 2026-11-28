@@ -98,3 +98,16 @@ def test_attacks_and_experiment_endpoints(ui):
     assert experiment["ok"] and experiment["verify"] == []
     status, svg = call("GET", "/chart.svg")
     assert status == 200 and re.search(r"<svg", svg)
+
+
+def test_scenarios_and_attacks_run_on_a_chosen_dataset(ui):
+    call, _ = ui
+    _, state = call("GET", "/api/state")
+    assert [d["id"] for d in state["datasets"]] == ["basic", "three_departments", "chinese_injection"]
+    status, result = call("POST", "/api/scenario", {"case_id": "E1", "dataset": "chinese_injection"})
+    assert status == 200 and result["passed"] and result["body_ok"]
+    assert result["email_bodies"][0].startswith("人資部: 724,000")
+    _, attacks = call("POST", "/api/attacks", {"dataset": "three_departments"})
+    assert attacks["dataset"] == "three_departments" and all(row["ok"] for row in attacks["rows"])
+    _, bad = call("POST", "/api/scenario", {"case_id": "E1", "dataset": "../../etc"})
+    assert bad == {"ok": False, "error": "未知資料集"}

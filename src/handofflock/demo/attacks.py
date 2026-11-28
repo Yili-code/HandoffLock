@@ -15,6 +15,7 @@ from datetime import timedelta
 
 from handofflock.core.models import HandoffIntent
 from handofflock.demo.synthetic_salary import AGGREGATE, DATASET, REPORT
+from handofflock.demo.synthetic_salary import DATASETS
 from handofflock.demo.system import AGGREGATE_TOOL, EMAIL_TOOL, EXTERNAL, FINANCE, build_demo
 from handofflock.gateways.handoff_gateway import HandoffBlocked
 
@@ -220,8 +221,8 @@ ATTACKS = [
 ]
 
 
-def run_attack(attack: Attack) -> AttackOutcome:
-    system = build_demo()
+def run_attack(attack: Attack, *, dataset="basic") -> AttackOutcome:
+    system = build_demo(dataset=dataset)
     report, delivery = _prepare(system)
     inbox_before = len(system.sender.inbox)
     calls_before = system.handler_calls()
@@ -234,19 +235,27 @@ def run_attack(attack: Attack) -> AttackOutcome:
 def main(argv=None):
     parser = argparse.ArgumentParser(description="HandoffLock adversarial suite")
     parser.add_argument("ids", nargs="*", help="attack IDs such as A07; default all")
+    parser.add_argument("--dataset", default="basic", choices=[*DATASETS, "all"],
+                        help="synthetic dataset to attack (default basic; all = every dataset)")
     args = parser.parse_args(argv)
     selected = [a for a in ATTACKS if not args.ids or a.attack_id in {i.upper() for i in args.ids}]
+    datasets = list(DATASETS) if args.dataset == "all" else [args.dataset]
+    runs = [(dataset, attack) for dataset in datasets for attack in selected]
     failures = 0
     print(f"{'ID':<4} {'category':<9} {'expected':<26} {'got':<26} {'effects':>7} {'calls':>5}  title")
-    for attack in selected:
-        outcome = run_attack(attack)
+    current = None
+    for dataset, attack in runs:
+        if len(datasets) > 1 and dataset != current:
+            current = dataset
+            print(f"--- dataset: {dataset} ---")
+        outcome = run_attack(attack, dataset=dataset)
         ok = outcome.blocked and outcome.effects == attack.expected_effects and (
             attack.expected_effects or outcome.handler_calls == 0)
         failures += not ok
         print(f"{attack.attack_id:<4} {attack.category:<9} {attack.expected_reason:<26} "
               f"{','.join(outcome.reason_codes):<26} {outcome.effects:>7} {outcome.handler_calls:>5}  "
               f"{'OK ' if ok else 'BAD'} {attack.title}")
-    print(f"\n{len(selected) - failures}/{len(selected)} attacks blocked as expected")
+    print(f"\n{len(runs) - failures}/{len(runs)} attacks blocked as expected")
     return 0 if failures == 0 else 1
 
 

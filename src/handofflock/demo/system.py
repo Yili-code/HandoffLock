@@ -20,7 +20,7 @@ from handofflock.demo.confirmation import ConfirmationService
 from handofflock.demo.policy_extractor import SAMPLE_REQUEST, extract_policy
 from handofflock.demo.simulated_sender import SenderKey, SimulatedSender, email_handler
 from handofflock.demo.synthetic_salary import (
-    AGGREGATE, DATASET, REPORT, SALARY_ROWS, SMALL_GROUP_ROWS, CallCounter, SalaryHandlers,
+    AGGREGATE, DATASET, DATASETS, REPORT, SMALL_GROUP_ROWS, CallCounter, SalaryHandlers, smallest_department,
 )
 from handofflock.gateways.artifacts import ArtifactStore
 from handofflock.gateways.data_gateway import DataGateway
@@ -82,14 +82,17 @@ ROOT_GRANTS = ROLE_GRANTS["analysis_agent"]
 ROOT_DENIES = frozenset({RAW_READ})
 
 
-def make_registry(*, small_group=False):
+def make_registry(*, small_group=False, rows=None):
+    """``rows`` sets the trusted smallest-department fact from the stored data."""
+    if rows is None:
+        rows = SMALL_GROUP_ROWS if small_group else DATASETS["basic"].rows
     return Registry(
         resources=[
             Resource(
                 resource_id=DATASET, classification="restricted", kind="dataset",
                 fields={"department", "salary", "employee_id", "employee_name"},
                 # Trusted fact about the stored data: smallest department size.
-                minimum_group_size=4 if small_group else 5,
+                minimum_group_size=smallest_department(rows),
             ),
             Resource(resource_id=AGGREGATE, classification="internal", kind="artifact",
                      fields={"department", "average_salary"}, minimum_group_size=5),
@@ -179,18 +182,25 @@ def activate_policy(store, *, text=SAMPLE_REQUEST, rules=None, approver=HUMAN):
     )
 
 
-def build_demo(*, small_group=False, clock=None, run_id=None, rules=None) -> DemoSystem:
-    """``rules`` lets the web UI run scenarios against the policy a human confirmed there."""
+def build_demo(*, small_group=False, clock=None, run_id=None, rules=None, dataset="basic") -> DemoSystem:
+    """``rules`` lets the web UI run scenarios against the policy a human confirmed there.
+
+    ``dataset`` picks one of ``synthetic_salary.DATASETS``; ``small_group`` replaces it
+    with the four-person-department rows used by the small-group case.
+    """
+    if dataset not in DATASETS:
+        raise ValueError(f"unknown dataset: {dataset}")
+    rows = SMALL_GROUP_ROWS if small_group else DATASETS[dataset].rows
     clock = clock or MutableClock()
     store = PolicyStore(clock=clock)
     policy = activate_policy(store, rules=rules)
-    registry = make_registry(small_group=small_group)
+    registry = make_registry(rows=rows)
     audit = AuditLog()
     delegation = Delegation(capabilities=CAPABILITIES, role_grants=ROLE_GRANTS)
     artifacts = ArtifactStore()
     counter = CallCounter()
     handlers = SalaryHandlers(
-        rows=SMALL_GROUP_ROWS if small_group else SALARY_ROWS,
+        rows=rows,
         artifacts=artifacts, registry=registry, counter=counter,
     )
     key = SenderKey()

@@ -30,6 +30,8 @@
   .card p.hint { color: var(--ink-2); margin: 0 0 14px; font-size: 13.5px; }
   textarea, input[type=text] { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
   textarea { min-height: 70px; resize: vertical; }
+  select { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  .body-box { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; white-space: pre; background: var(--neutral-bg); padding: 8px 12px; border-radius: 8px; margin-top: 8px; overflow-x: auto; }
   textarea.code { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; min-height: 260px; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
   .btn { border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 8px 14px; border-radius: 8px; font: inherit; cursor: pointer; }
@@ -130,6 +132,9 @@
     <div class="card">
       <h2>端到端情境</h2>
       <div id="scenario-policy-note"></div>
+      <div class="row" style="margin:0 0 12px"><label for="scenario-dataset">合成資料</label>
+        <select id="scenario-dataset" class="dataset-select"></select>
+        <span class="muted">換一組資料，同樣的 6 個情境應該得到同樣的允許與阻擋結果。</span></div>
       <div class="grid" id="case-grid"></div>
       <div class="row"><button class="btn primary" id="btn-run-all">全部執行（E1–E6）</button></div>
     </div>
@@ -141,7 +146,9 @@
     <div class="card">
       <h2>26 個攻擊</h2>
       <p class="hint">每個攻擊都從「Delivery 正準備合法寄送」開始。被拒絕時，攻擊造成的寄信數與 handler 呼叫數都必須是 0。</p>
-      <div class="row"><button class="btn primary" id="btn-attacks">執行全部攻擊</button></div>
+      <div class="row"><label for="attack-dataset">合成資料</label>
+        <select id="attack-dataset" class="dataset-select"></select>
+        <button class="btn primary" id="btn-attacks">執行全部攻擊</button></div>
       <div id="attack-results"></div>
     </div>
   </section>
@@ -214,6 +221,11 @@ document.querySelectorAll("nav button").forEach(button => button.addEventListene
 let currentState = null;
 async function refreshState() {
   currentState = await api("/api/state");
+  for (const select of document.querySelectorAll(".dataset-select")) {
+    if (select.options.length) continue;
+    for (const d of currentState.datasets)
+      select.append(el("option", { value: d.id }, `${d.title}（${d.departments} 部門、${d.employees} 人）`));
+  }
   const active = currentState.active;
   document.getElementById("policy-pill").replaceChildren(active
     ? pill("good", `✓ Policy v${active.version} 已生效`) : pill("neutral", "尚無 active Policy"));
@@ -308,7 +320,7 @@ async function runScenarios(ids, button) {
   area.replaceChildren();
   await busy(button, async () => {
     for (const id of ids) {
-      const r = await api("/api/scenario", { case_id: id });
+      const r = await api("/api/scenario", { case_id: id, dataset: document.getElementById("scenario-dataset").value });
       area.append(r.ok ? scenarioCard(r) : el("div", { class: "card" }, el("div", { class: "banner bad" }, `${id}：${r.error}`)));
     }
   });
@@ -344,7 +356,11 @@ function scenarioCard(r) {
       el("span", {}, "寄出信件 ", el("b", {}, r.inbox)),
       el("span", {}, "停在 ", el("b", {}, r.stopped_at || "-")),
       el("span", {}, "預期 ", el("b", {}, exp.completed ? "完成" : `阻擋（${exp.blocked_reason}）`), `，寄出 ${exp.inbox} 封`),
+      el("span", {}, "資料 ", el("b", {}, r.dataset_title)),
       el("span", {}, "Policy ", el("b", {}, r.case_id === "E6" ? "不適用（只測抽取）" : r.policy === "confirmed" ? "你確認的版本" : "範例"))),
+    r.email_bodies && r.email_bodies.length ? el("div", {},
+      el("div", { class: "kv" }, el("span", {}, "信件內容 ", r.body_ok ? pill("good", "= 手算的部門平均") : pill("bad", "≠ 手算的部門平均"))),
+      r.email_bodies.map(body => el("div", { class: "body-box" }, body))) : null,
     r.notes ? el("ul", { class: "notes" }, r.notes.split(" | ").map(n => el("li", {}, n))) : null,
     steps.length ? el("ul", { class: "timeline" }, steps) : null,
     audit);
@@ -352,7 +368,8 @@ function scenarioCard(r) {
 
 /* ---------- attacks ---------- */
 document.getElementById("btn-attacks").addEventListener("click", async e => {
-  const r = await busy(e.target, () => api("/api/attacks", {}));
+  const r = await busy(e.target, () => api("/api/attacks", { dataset: document.getElementById("attack-dataset").value }));
+  if (!r.ok) { toast(r.error); return; }
   const ok = r.rows.filter(row => row.ok).length;
   document.getElementById("attack-results").replaceChildren(
     el("div", { class: `banner ${ok === r.rows.length ? "good" : "bad"}`, style: "margin-top:14px" },

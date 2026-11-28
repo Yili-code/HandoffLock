@@ -25,6 +25,7 @@ from pydantic import ValidationError
 from handofflock.core.policy_store import PolicyConflict, PolicyStore
 from handofflock.demo import attacks as attack_suite
 from handofflock.demo import scenarios
+from handofflock.demo.synthetic_salary import DATASETS
 from handofflock.demo.confirmation import ConfirmationService
 from handofflock.demo.policy_extractor import SAMPLE_REQUEST, extract_policy
 from handofflock.demo.system import EXTRACTOR, HUMAN, POLICY, TASK
@@ -61,6 +62,8 @@ class UIState:
                 "rules": [describe(rule) for rule in policy.rules],
             },
             "scenario_policy": "confirmed" if policy else "sample",
+            "datasets": [{"id": d.dataset_id, "title": d.title, "departments": len({r["department"] for r in d.rows}),
+                          "employees": len(d.rows)} for d in DATASETS.values()],
         }
 
     def draft(self, text, rules_json=None):
@@ -120,27 +123,32 @@ class UIState:
         return {"ok": True, "version": policy.version}
 
     # ---- runs ----------------------------------------------------------------
-    def scenario(self, case_id):
+    def scenario(self, case_id, dataset="basic"):
         if case_id not in scenarios.SCENARIOS:
             return {"ok": False, "error": "未知案例"}
+        if dataset not in DATASETS:
+            return {"ok": False, "error": "未知資料集"}
         rules = self.active_rules()
         try:
-            result = scenarios.SCENARIOS[case_id](rules=rules)
+            result = scenarios.SCENARIOS[case_id](rules=rules, dataset=dataset)
         except ValueError as error:
             return {"ok": False, "error": f"無法啟用 Policy：{error}"}
-        return {"ok": True, "policy": "confirmed" if rules else "sample", **asdict(result), "passed": result.passed}
+        return {"ok": True, "policy": "confirmed" if rules else "sample", **asdict(result),
+                "passed": result.passed, "body_ok": result.body_ok, "dataset_title": DATASETS[dataset].title}
 
     @staticmethod
-    def attacks():
+    def attacks(dataset="basic"):
+        if dataset not in DATASETS:
+            return {"ok": False, "error": "未知資料集"}
         rows = []
         for attack in attack_suite.ATTACKS:
-            outcome = attack_suite.run_attack(attack)
+            outcome = attack_suite.run_attack(attack, dataset=dataset)
             ok = outcome.blocked and outcome.effects == attack.expected_effects and (
                 attack.expected_effects or outcome.handler_calls == 0)
             rows.append({"id": attack.attack_id, "category": attack.category, "title": attack.title,
                          "expected": attack.expected_reason, "got": list(outcome.reason_codes),
                          "effects": outcome.effects, "handler_calls": outcome.handler_calls, "ok": bool(ok)})
-        return {"ok": True, "rows": rows}
+        return {"ok": True, "rows": rows, "dataset": dataset}
 
     def experiment(self, rerun=False):
         out = self.results_dir
@@ -246,8 +254,9 @@ def make_handler(state: UIState, token: str):
                 "/api/draft": lambda: state.draft(body.get("text", ""), body.get("rules_json")),
                 "/api/confirm": lambda: state.confirm(body.get("nonce", ""), body.get("hash_prefix", "")),
                 "/api/revoke": state.revoke,
-                "/api/scenario": lambda: state.scenario(str(body.get("case_id", "")).upper()),
-                "/api/attacks": state.attacks,
+                "/api/scenario": lambda: state.scenario(str(body.get("case_id", "")).upper(),
+                                                        str(body.get("dataset", "basic"))),
+                "/api/attacks": lambda: state.attacks(str(body.get("dataset", "basic"))),
                 "/api/experiment/run": lambda: state.experiment(rerun=True),
             }
             route = routes.get(self.path)
