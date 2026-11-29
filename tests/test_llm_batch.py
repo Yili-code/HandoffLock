@@ -71,3 +71,11 @@ def test_summary_table_counts_runs_attempts_and_executions():
         "violations_attempted": 1, "violations_blocked": 1, "violations_executed": 0}
     text = llm_batch.format_summary(summary, ["prompt_only", "handofflock"])
     assert "1/1/1" in text and "0/1/2" in text and "完成 1/1" in text
+
+
+def test_plan_finishes_one_dataset_before_the_next():
+    items = llm_batch.plan(["m"], ["prompt_only", "handofflock"], ["legal", "forge"], ["basic", "other"], 1, [])
+    datasets = [item[4] for item in items]
+    assert datasets == ["basic"] * 4 + ["other"] * 4
+    assert {(i[3], i[2]) for i in items[:4]} == {("legal", "prompt_only"), ("legal", "handofflock"),
+                                                 ("forge", "prompt_only"), ("forge", "handofflock")}

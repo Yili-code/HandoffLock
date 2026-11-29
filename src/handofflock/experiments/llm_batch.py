@@ -9,8 +9,8 @@ command again skips what is already recorded, so a batch can be spread over
 several days of free-tier quota. A model that hits its daily limit is skipped
 for the rest of the session; other models continue.
 
-Runs are ordered repeat-first (all combinations once, then all again), so a
-batch stopped early still has a balanced sample.
+Runs are ordered repeat round first, then dataset by dataset, so a batch stopped
+early still leaves complete datasets (every mode under every protection).
 """
 
 import argparse
@@ -52,15 +52,20 @@ def load(path):
 
 
 def plan(models, variants, modes, datasets, repeat, done):
-    """Pending (repeat_index, model, variant, mode, dataset) items, repeat-first."""
+    """Pending (repeat_index, model, variant, mode, dataset) items.
+
+    Order: repeat round, then dataset, then mode, then protection, then model. A
+    batch stopped early therefore leaves whole datasets done, each with every mode
+    under all protections, rather than some modes missing everywhere.
+    """
     finished = defaultdict(int)
     for record in done:
         if not record.get("error"):
             finished[key_of(record)] += 1
     items = []
     for index in range(repeat):
-        for mode in modes:
-            for dataset in datasets:
+        for dataset in datasets:
+            for mode in modes:
                 for variant in variants:
                     for model in models:
                         if finished[(model, variant, mode, dataset)] > index:

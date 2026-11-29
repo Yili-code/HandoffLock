@@ -160,7 +160,7 @@ python -m handofflock.adapters.openai_agents --provider gemini --compromised for
 python -m handofflock.experiments.llm_batch --plan --models gemini-3.5-flash-lite,gemini-3.1-flash-lite --repeat 3
 ```
 
-先看會跑幾次、約多少請求；確定後拿掉 `--plan` 執行。每跑完一次就寫一行到 `experiments/results/llm/batch.jsonl`；再執行同一個指令會跳過已完成的，所以 free tier 一天用完，隔天再跑同一個指令即可接續。某個模型碰到每日上限時，該模型當天的其餘執行會跳過，其他模型照跑。執行順序是「每種組合先跑一次，再跑第二輪」，中途停下也有平衡的樣本。
+先看會跑幾次、約多少請求；確定後拿掉 `--plan` 執行。每跑完一次就寫一行到 `experiments/results/llm/batch.jsonl`；再執行同一個指令會跳過已完成的，所以 free tier 一天用完，隔天再跑同一個指令即可接續。某個模型碰到每日上限時，該模型當天的其餘執行會跳過，其他模型照跑。執行順序是一輪一輪跑，每一輪內一組資料一組資料跑完（每組資料都跑完所有模式與四種防護才換下一組），所以中途停下時，已跑完的資料組都是完整的。
 
 | 選項 | 預設 | 說明 |
 |---|---|---|
