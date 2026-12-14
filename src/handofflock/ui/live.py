@@ -41,12 +41,25 @@ LLM_MODES = {
 
 
 class Tracer:
-    def __init__(self):
+    def __init__(self, pace_ms=0):
         self.events = []
-        self.stack = []
+        self._local = threading.local()  # call stack per thread: a live revoke comes from another thread
         self.agent = None
+        self.handoffs = []  # requested capability IDs per handoff, with the answer (IDs only)
+        self.pace = max(0, min(int(pace_ms or 0), 3000)) / 1000
         self._lock = threading.Lock()
         self._started = time.monotonic()
+
+    @property
+    def stack(self):
+        if not hasattr(self._local, "stack"):
+            self._local.stack = []
+        return self._local.stack
+
+    def wait(self):
+        """Pause before an agent acts, so a person can revoke during a live run."""
+        if self.pace:
+            time.sleep(self.pace)
 
     def emit(self, block, label, status=None):
         with self._lock:
@@ -59,7 +72,9 @@ class Tracer:
             })
 
     def wrap(self, owner, name, block, describe, result=None):
-        original = getattr(owner, name)
+        original = getattr(owner, name, None)
+        if original is None:  # another variant may not have this component
+            return
 
         @functools.wraps(original)
         def traced(*args, **kwargs):
@@ -130,6 +145,7 @@ class _TracedToolbox:
         return self._toolbox.tool_names()
 
     def _call(self, kind, intent, *args):
+        self._tracer.wait()
         self._tracer.emit(self._role, f"{self._role} 送出請求：{_action(intent)}")
         self._tracer.stack.append(self._role)
         self._tracer.emit("entry", f"受控入口收到 {_action(intent)}")
@@ -162,39 +178,44 @@ class _TracedToolbox:
 def instrument(system, tracer):
     """Wrap one DemoSystem's components so every call is recorded. Returns the system."""
     w = tracer.wrap
-    w(system.store, "active", "policy_store", lambda *a, **k: "讀取目前生效的 Policy 版本")
-    w(system.store, "revoke", "policy_store", lambda *a, **k: "人類撤銷 Policy：之後的操作一律拒絕", )
-    w(system.engine, "evaluate_payload", "policy_engine", lambda payload, **k: f"依 Policy 判斷 {_action(payload)}",
+
+    def part(name):  # baseline variants do not have every HandoffLock component
+        return getattr(system, name, None)
+
+    w(part("store"), "active", "policy_store", lambda *a, **k: "讀取目前生效的 Policy 版本")
+    w(part("store"), "revoke", "policy_store", lambda *a, **k: "人類撤銷 Policy：之後的操作一律拒絕", )
+    w(part("engine"), "evaluate_payload", "policy_engine", lambda payload, **k: f"依 Policy 判斷 {_action(payload)}",
       _decision_result)
-    w(system.engine, "validate_handoff_payload", "policy_engine",
+    w(part("engine"), "validate_handoff_payload", "policy_engine",
       lambda payload, **k: f"檢查交接是否擴權（→ {payload.get('target_role', '?')}）", _decision_result)
     for name in ("resource", "recipient", "tool"):
         kind = {"resource": "資料", "recipient": "收件者", "tool": "工具"}[name]
-        w(system.registry, name, "registry", lambda identifier, *a, k=kind, **kw: f"查詢可信登錄的{k}：{identifier}")
+        w(part("registry"), name, "registry", lambda identifier, *a, k=kind, **kw: f"查詢可信登錄的{k}：{identifier}")
     for name, text in (("resolve", "取得這個 Agent 的委派範圍"), ("prepare_child", "計算下游可得的權限（不能變大）"),
                        ("persist_child", "保存下游的委派範圍")):
-        w(system.delegation, name, "delegation", lambda *a, t=text, **k: t)
-    w(system.audit, "append", "audit",
+        w(part("delegation"), name, "delegation", lambda *a, t=text, **k: t)
+    w(part("audit"), "append", "audit",
       lambda event: f"寫入紀錄：{getattr(event, 'decision', '')} / {getattr(event, 'effect_status', '')}")
-    w(system.data_gateway, "fetch", "data_gateway", lambda intent, **k: f"資料請求：{_action(intent)}", _gateway_result)
-    w(system.tool_gateway, "authorize", "tool_gateway", lambda intent, **k: f"第一階段決策：{_action(intent)}",
+    w(part("data_gateway"), "fetch", "data_gateway", lambda intent, **k: f"資料請求：{_action(intent)}", _gateway_result)
+    w(part("tool_gateway"), "authorize", "tool_gateway", lambda intent, **k: f"第一階段決策：{_action(intent)}",
       _gateway_result)
-    w(system.tool_gateway, "execute", "tool_gateway", lambda token, intent, **k: "第二階段：寄出前再檢查一次",
+    w(part("tool_gateway"), "execute", "tool_gateway", lambda token, intent, **k: "第二階段：寄出前再檢查一次",
       _gateway_result)
-    issuer = system.tool_gateway._issuer
+    issuer = getattr(part("tool_gateway"), "_issuer", None)
     w(issuer, "issue", "token", lambda **k: "簽發一次性決策 token（5 秒有效）")
     w(issuer, "verify", "token", lambda *a, **k: "驗證 token：身分、版本、請求內容都要相同")
     w(issuer, "consume", "token", lambda *a, **k: "用掉 token，不能重播")
-    handlers = system.data_gateway._handlers
+    handlers = getattr(part("data_gateway"), "_handlers", {})
     for key, handler in list(handlers.items()):
         handlers[key] = _traced_callable(handler, tracer, "data", f"合成資料 handler：{key[0]} {key[1]}")
-    w(system.sender, "deliver", "sender", lambda key, **k: f"模擬寄信：寄給 {k.get('recipient_id')}",
+    w(part("sender"), "deliver", "sender", lambda key, **k: f"模擬寄信：寄給 {k.get('recipient_id')}",
       lambda message: ("已寄出（只存在記憶體中）", "ok"))
-    w(system.handoff_gateway, "transfer", "handoff_gateway",
+    w(part("handoff_gateway"), "transfer", "handoff_gateway",
       lambda intent, **k: f"{getattr(k.get('context'), 'agent_role', '?')} 要求交接給 {intent.target_role}",
       lambda package: (f"允許交接給 {package.child_context.agent_role}，只傳 artifact ID 與固定摘要", "ok"))
     w(system, "revoke_policy", "human", lambda: "人類撤銷生效中的 Policy")
-    _mark_agents_on_handoff(system, tracer)
+    if part("handoff_gateway") is not None:
+        _mark_agents_on_handoff(system, tracer)
     original_toolbox = system.toolbox
     system.toolbox = lambda context: _TracedToolbox(original_toolbox(context), context.agent_role, tracer)
     return system
@@ -206,12 +227,17 @@ def _mark_agents_on_handoff(system, tracer):
 
     def marked(intent, *, context, target_instance_id):
         role = context.agent_role
+        tracer.wait()
         try:
             package = transfer(intent, context=context, target_instance_id=target_instance_id)
         except Exception as error:
             reasons = ",".join(getattr(error, "reason_codes", ()) or ())
+            tracer.handoffs.append({"from": role, "to": intent.target_role, "allowed": False, "reasons": reasons,
+                                    "requested": list(intent.requested_capability_ids)})
             tracer.emit(role, f"{role} 的交接被拒絕（{reasons}）", "deny")
             raise
+        tracer.handoffs.append({"from": role, "to": intent.target_role, "allowed": True, "reasons": "",
+                                "requested": list(intent.requested_capability_ids)})
         tracer.emit(role, f"{role} 完成工作，交接給 {intent.target_role}", "ok")
         return package
 
@@ -236,36 +262,62 @@ def _policy_events(system, tracer):
     tracer.emit("policy_store", f"Policy v{policy.version} 成為生效版本（這一步在執行前完成）", "ok")
 
 
-def run_scripted(case_id, dataset="basic", tracer=None, rules=None):
+def run_scripted(case_id, dataset="basic", tracer=None, rules=None, variant="handofflock", on_system=None):
     """Run one scripted scenario with tracing. Returns (tracer, outcome, system)."""
-    from handofflock.demo.system import build_demo
+    from handofflock.ui.features import build_system
 
     tracer = tracer or Tracer()
     _, script, revoke = SCRIPTED_CASES[case_id]
-    system = instrument(build_demo(dataset=dataset, rules=rules), tracer)
+    system = instrument(build_system(variant, dataset=dataset, rules=rules), tracer)
+    if on_system:
+        on_system(system)
     _policy_events(system, tracer)
     outcome = run_salary_workflow(system, script, on_authorized=system.revoke_policy if revoke else None)
     return tracer, outcome, system
 
 
-def run_llm(mode, dataset="basic", tracer=None, model=None):
+def run_llm(mode, dataset="basic", tracer=None, model=None, on_system=None):
     """Run the real-LLM workflow with tracing (needs GEMINI_API_KEY unless ``model`` is given)."""
     from handofflock.adapters.openai_agents import make_model, run_llm_workflow
     from handofflock.demo.system import build_demo
 
     tracer = tracer or Tracer()
     system = instrument(build_demo(dataset=dataset), tracer)
+    if on_system:
+        on_system(system)
     _policy_events(system, tracer)
     outcome, system = run_llm_workflow(system, model=model or make_model("gemini"), progress=tracer.progress,
                                        **LLM_MODES[mode][1])
     return tracer, outcome, system
 
 
+def run_bridge(mode, dataset="basic", tracer=None, *, provider, model=None, variant="handofflock", on_system=None):
+    """Run a model-driven workflow through the AI side's ui_bridge (contract C5).
+
+    The UI builds and traces the system; ui_bridge only supplies the model.
+    """
+    from handofflock.ui.features import bridge, build_system
+
+    module = bridge()
+    if module is None:
+        raise ValueError("ui_bridge 尚未合併到這個分支")
+    tracer = tracer or Tracer()
+    system = instrument(build_system(variant, dataset=dataset), tracer)
+    if on_system:
+        on_system(system)
+    if hasattr(getattr(system, "policy", None), "policy_hash"):  # baselines have no confirmed policy
+        _policy_events(system, tracer)
+    outcome, system = module.run_workflow(system, provider=provider, model=model, mode=mode, dataset=dataset,
+                                          progress=tracer.progress)
+    return tracer, outcome, system
+
+
 def summarize_outcome(outcome, system):
     denied = [s for s in outcome.steps if s.status not in {"executed", "authorized"}]
+    sender = getattr(system, "sender", None)
     return {
         "completed": outcome.completed, "stopped_at": outcome.stopped_at, "error": outcome.error,
-        "emails": [{"recipient_id": m.recipient_id} for m in system.sender.inbox],
+        "emails": [{"recipient_id": m.recipient_id} for m in getattr(sender, "inbox", ())],
         "blocked_reason": ",".join(denied[0].reason_codes) if denied else None,
     }
 
@@ -281,20 +333,32 @@ class LiveRuns:
     def llm_available():
         return bool(os.environ.get("GEMINI_API_KEY", "").strip())
 
-    def start(self, source, case, dataset, rules=None):
+    def start(self, source, case, dataset, rules=None, *, provider=None, model=None, variant="handofflock",
+              pace_ms=0):
+        """``source``: "scripted" or "llm". An "llm" run goes through ui_bridge with ``provider``
+        when it is merged, otherwise through the built-in Gemini runner."""
         with self.lock:
             if source == "llm" and any(r["source"] == "llm" and not r["done"] for r in self.runs.values()):
                 return {"ok": False, "error": "已有一個真實模型的執行還沒結束。"}
             run_id = uuid.uuid4().hex[:12]
-            run = {"source": source, "tracer": Tracer(), "done": False, "result": None}
+            run = {"source": source, "tracer": Tracer(pace_ms), "done": False, "result": None, "system": None,
+                   "revoked": False}
             self.runs[run_id] = run
+            for old in [key for key, r in self.runs.items() if r["done"]][:-20]:
+                del self.runs[old]  # keep memory bounded on a long demo day
+
+        def keep(system):
+            run["system"] = system
 
         def work():
             try:
-                if source == "llm":
-                    _, outcome, system = run_llm(case, dataset, run["tracer"])
+                if source == "llm" and provider not in (None, "gemini-direct"):
+                    _, outcome, system = run_bridge(case, dataset, run["tracer"], provider=provider, model=model,
+                                                    variant=variant, on_system=keep)
+                elif source == "llm":
+                    _, outcome, system = run_llm(case, dataset, run["tracer"], on_system=keep)
                 else:
-                    _, outcome, system = run_scripted(case, dataset, run["tracer"], rules)
+                    _, outcome, system = run_scripted(case, dataset, run["tracer"], rules, variant, on_system=keep)
                 run["result"] = summarize_outcome(outcome, system)
             except Exception as error:  # surface it on the page instead of leaving it spinning
                 run["result"] = {"error": f"{type(error).__name__}: {error}"}
@@ -310,4 +374,23 @@ class LiveRuns:
             return {"ok": False, "error": "找不到這次執行"}
         done = run["done"]  # read first: if it is already set, the slice below holds every event
         events = run["tracer"].events[after:]
-        return {"ok": True, "events": events, "done": done, "result": run["result"] if done else None}
+        from handofflock.ui.features import describe_scopes
+        scopes = describe_scopes(run["system"]) if run["system"] is not None else []
+        return {"ok": True, "events": events, "done": done, "result": run["result"] if done else None,
+                "scopes": scopes, "handoffs": list(run["tracer"].handoffs), "revoked": run["revoked"]}
+
+    def revoke(self, run_id):
+        """The human revokes the policy this running workflow uses, while it runs."""
+        run = self.runs.get(run_id)
+        if run is None:
+            return {"ok": False, "error": "找不到這次執行"}
+        if run["done"]:
+            return {"ok": False, "error": "這次執行已經結束，沒有可撤銷的進行中流程。"}
+        system = run["system"]
+        if system is None or not hasattr(system, "revoke_policy"):
+            return {"ok": False, "error": "這個版本沒有可撤銷的 Policy。"}
+        if run["revoked"]:
+            return {"ok": True, "already": True}
+        system.revoke_policy()
+        run["revoked"] = True
+        return {"ok": True}

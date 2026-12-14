@@ -110,6 +110,42 @@
   .arch-events li .ms { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
   .arch-events li .who { color: var(--ink-2); }
   .arch-events li.deny { color: var(--bad); } .arch-events li.ok .icon { color: var(--good); }
+  /* ---- S8: header actions, competition mode, permissions, comparison, confirmation ---- */
+  .head-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .btn.small { padding: 5px 10px; font-size: 13px; }
+  .btn.revoke { background: var(--bad); border-color: var(--bad); color: #fff; font-weight: 700; }
+  .btn.revoke:disabled { background: #fff; color: var(--bad); }
+  .btn.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  #guide { display: none; }
+  body.competition #guide { display: block; }
+  body.competition { font-size: 17px; }
+  body.competition h1 { font-size: 24px; }
+  body.competition .card h2 { font-size: 19px; }
+  body.competition .advanced { display: none !important; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
+  .step { text-align: left; border: 2px solid var(--line); background: #fff; border-radius: var(--radius); padding: 12px; cursor: pointer; font: inherit; color: var(--ink); }
+  .step:hover { border-color: var(--accent); }
+  .step b { display: block; font-size: 15px; }
+  .step span { display: block; color: var(--ink-2); font-size: 13px; margin-top: 2px; }
+  .step.done { border-color: var(--good); background: var(--good-bg); }
+  .scopes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-top: 10px; }
+  .scope { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; font-size: 13px; }
+  .scope h3 { margin: 0 0 6px; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; }
+  .scope ul { margin: 0; padding-left: 16px; }
+  .scope li { margin: 2px 0; }
+  .scope li.dropped { color: var(--muted); text-decoration: line-through; }
+  .scope li.denied { color: var(--bad); }
+  .scope li.added { color: var(--bad); font-weight: 700; }
+  .arrow { text-align: center; color: var(--ink-2); font-size: 12.5px; }
+  tr.diff-added td { background: var(--good-bg); }
+  tr.diff-removed td { background: var(--bad-bg); text-decoration: line-through; }
+  tr.diff-changed td { background: var(--warn-bg); }
+  .hash-chunks { font-family: ui-monospace, Consolas, monospace; font-size: 15px; letter-spacing: .5px; background: var(--neutral-bg); padding: 10px 12px; border-radius: 8px; word-break: break-all; }
+  .hash-chunks span { margin-right: 8px; }
+  .hash-chunks span.key { background: #ffe9a8; color: #000; border-radius: 3px; padding: 0 3px; font-weight: 700; }
+  .match { font-size: 13px; font-weight: 600; }
+  .checklist label { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; font-size: 13.5px; }
+  td.status-completed { color: var(--good); } td.status-blocked { color: var(--ink-2); } td.status-violation_executed { color: var(--bad); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -120,7 +156,11 @@
         <h1>HandoffLock 本機 Demo</h1>
         <p class="sub">合成薪資資料 · 固定腳本或真實模型（Gemini）Agent · 只在這台電腦上執行</p>
       </div>
-      <div id="policy-pill"></div>
+      <div class="head-actions">
+        <div id="policy-pill"></div>
+        <button class="btn small" id="btn-competition" title="引導步驟、大字、隱藏進階選項">比賽模式</button>
+        <button class="btn small danger" id="btn-reset" title="清除所有 Policy、草稿與執行紀錄">一鍵重置</button>
+      </div>
     </div>
     <nav role="tablist">
       <button role="tab" data-tab="arch" aria-selected="true">⓪ 架構展示</button>
@@ -128,11 +168,17 @@
       <button role="tab" data-tab="scenarios" aria-selected="false">② 端到端情境 E1–E6</button>
       <button role="tab" data-tab="attacks" aria-selected="false">③ 攻擊測試</button>
       <button role="tab" data-tab="experiment" aria-selected="false">④ 比較實驗</button>
+      <button role="tab" data-tab="compare" aria-selected="false">⑤ 版本快速比較</button>
     </nav>
   </div>
 </header>
 
 <main class="wrap">
+  <div class="card" id="guide">
+    <h2>比賽模式：依序按下去</h2>
+    <p class="hint">全部在這台電腦上執行；預設用固定腳本 Agent，不需要網路或 API key。每一步都是真的執行，不是錄影。</p>
+    <div class="steps" id="guide-steps"></div>
+  </div>
   <!-- ⓪ Architecture -->
   <section id="tab-arch">
     <div class="card">
@@ -141,14 +187,16 @@
         <b class="k-focus">深藍</b>＝正在處理、<b class="k-path">淺藍</b>＝在這次呼叫的路徑上、<b class="k-ok">綠框 ✓</b>＝允許、<b class="k-deny">紅框 ✕</b>＝拒絕；
         跑完後，這次有用到的元件會保留<b class="k-path">淺藍底</b>。Agent 的 ✓＝完成自己的工作（交接成功或報告寄出），✕＝它的請求或交接被拒絕。</p>
       <div class="row arch-controls">
-        <label>執行者 <select id="arch-source">
-          <option value="scripted">固定腳本 Agent</option>
-          <option value="llm">真實模型（Gemini）</option>
-        </select></label>
+        <label>執行者 <select id="arch-source"></select></label>
         <label>情境 <select id="arch-case"></select></label>
-        <label>合成資料 <select id="arch-dataset" class="dataset-select"></select></label>
-        <label>速度 <input type="range" id="arch-speed" min="60" max="1200" step="20" value="300" aria-label="每一步的顯示時間"></label>
+        <label>版本 <select id="arch-variant"></select></label>
+        <label class="advanced">合成資料 <select id="arch-dataset" class="dataset-select"></select></label>
+        <label title="每個 Agent 動作前暫停，讓你有時間按「立即撤銷」">節奏 <select id="arch-pace">
+          <option value="0">不暫停</option><option value="400">每步 0.4 秒</option>
+          <option value="900" selected>每步 0.9 秒</option><option value="1600">每步 1.6 秒</option></select></label>
+        <label class="advanced">顯示速度 <input type="range" id="arch-speed" min="60" max="1200" step="20" value="300" aria-label="每一步的顯示時間"></label>
         <button class="btn primary" id="arch-run">開始</button>
+        <button class="btn revoke" id="arch-revoke" disabled title="撤銷這次執行使用的 Policy，之後的操作都應被拒絕">立即撤銷 Policy</button>
         <button class="btn" id="arch-skip" disabled>跳到結果</button>
       </div>
       <div id="arch-note"></div>
@@ -156,6 +204,11 @@
     <div class="card arch-diagram">
       <svg id="arch-svg" viewBox="-14 0 1150 590" role="img" aria-label="HandoffLock 架構圖，執行時依序亮起"></svg>
       <div id="arch-now" class="arch-now muted">尚未執行。</div>
+    </div>
+    <div class="card">
+      <div class="result-head"><h2>權限變化：每次交接後，下游拿到什麼</h2><div id="perm-note" class="muted"></div></div>
+      <p class="hint">下游權限＝上游權限 ∩ Policy ∩ 角色能力。<span style="text-decoration:line-through">刪除線</span>＝交接時被拿掉、<b style="color:var(--bad)">紅字</b>＝明確禁止或下游比上游多出來（只有消融版本會出現）。</p>
+      <div id="perm-area" class="muted">尚未執行。</div>
     </div>
     <div class="card">
       <div class="result-head"><h2>執行紀錄（依實際呼叫順序）</h2><div id="arch-count" class="muted"></div></div>
@@ -171,6 +224,7 @@
       <p class="hint">抽取器是固定範本，只認得 Demo 句型；它只會產生「草稿」，草稿沒有任何授權效力。</p>
       <textarea id="nl-text"></textarea>
       <div class="row">
+        <label class="advanced">抽取器 <select id="extractor"></select></label>
         <button class="btn primary" id="btn-draft">產生草稿</button>
         <button class="btn" data-text="報告只能寄給財務主管">試：缺少資料規則</button>
         <button class="btn" data-text="把適合的資訊給需要的人">試：模糊句子</button>
@@ -227,6 +281,17 @@
       <div id="exp-area"></div>
     </div>
   </section>
+
+  <!-- ⑤ Quick variant comparison -->
+  <section id="tab-compare" hidden>
+    <div class="card">
+      <h2>同一個案例，八個版本</h2>
+      <p class="hint">四種既有防護、HandoffLock，以及拿掉 HandoffLock 一個機制的三個消融版本。同樣的 Agent 行為，馬上看出差別。</p>
+      <div class="row"><label for="compare-case">案例</label><select id="compare-case"></select>
+        <button class="btn primary" id="btn-compare">比較</button></div>
+      <div id="compare-area"></div>
+    </div>
+  </section>
 </main>
 <div class="toast" id="toast"></div>
 
@@ -268,8 +333,8 @@ async function api(path, body) {
   return data;
 }
 async function busy(button, work) {
-  button.disabled = true; const label = button.textContent; button.textContent = "執行中…";
-  try { return await work(); } finally { button.disabled = false; button.textContent = label; }
+  button.disabled = true; const saved = [...button.childNodes]; button.textContent = "執行中…";
+  try { return await work(); } finally { button.disabled = false; button.replaceChildren(...saved); }
 }
 
 /* ---------- tabs ---------- */
@@ -289,6 +354,14 @@ async function refreshState() {
     for (const d of currentState.datasets)
       select.append(el("option", { value: d.id }, `${d.title}（${d.departments} 部門、${d.employees} 人）`));
   }
+  fillOnce("extractor", [{ id: "template", label: "固定範本（本機）" }, ...currentState.live.providers
+    .filter(p => !["scripted", "mock"].includes(p.provider))
+    .map(p => ({ id: p.provider, label: `${p.label}${p.available ? "" : `（${p.reason}）`}`, disabled: !p.available }))]);
+  fillOnce("compare-case", currentState.compare_cases.map(c => ({ id: c.id, label: `${c.id} ${c.legal ? "（合法）" : ""}${c.title}` })));
+  if (currentState.competition && !document.body.dataset.competitionSet) setCompetition(true);
+  document.body.dataset.competitionSet = "1";
+  document.getElementById("btn-reset").disabled = !currentState.resettable;
+  document.getElementById("btn-reset").title = currentState.resettable ? "清除所有 Policy、草稿與執行紀錄" : "伺服器用 --db 檔案保存 Policy，不提供一鍵重置";
   const active = currentState.active;
   document.getElementById("policy-pill").replaceChildren(active
     ? pill("good", `✓ Policy v${active.version} 已生效`) : pill("neutral", "尚無 active Policy"));
@@ -314,6 +387,12 @@ async function refreshState() {
     : "目前沒有你確認的 Policy，情境會使用範例 Policy（與 examples/active-policy.json 相同）。"));
 }
 
+function fillOnce(id, options) {
+  const select = document.getElementById(id);
+  if (select.options.length) return;
+  for (const o of options) select.append(el("option", { value: o.id, ...(o.disabled ? { disabled: "" } : {}) }, o.label));
+}
+
 function rulesTable(rules) {
   return el("div", { class: "scroll" }, el("table", {},
     el("thead", {}, el("tr", {}, el("th", {}, "效果"), el("th", {}, "規則"), el("th", {}, "適用角色"),
@@ -325,6 +404,7 @@ function rulesTable(rules) {
 }
 
 async function makeDraft(button, body) {
+  body.provider = document.getElementById("extractor").value || "template";
   const result = await busy(button, () => api("/api/draft", body));
   const area = document.getElementById("draft-area");
   if (!result.ok) {
@@ -334,31 +414,76 @@ async function makeDraft(button, body) {
     return;
   }
   document.getElementById("rules-json").value = result.rules_json;
-  const prefix = result.draft_hash.replace("sha256:", "").slice(0, 12);
-  const input = el("input", { type: "text", placeholder: "輸入上面標黃的 12 碼", autocomplete: "off", spellcheck: "false" });
-  const diff = [];
-  if (result.added.length) diff.push(el("li", {}, "新增：", result.added.join(", ")));
-  if (result.removed.length) diff.push(el("li", {}, "移除：", result.removed.join(", ")));
-  if (result.changed.length) diff.push(el("li", {}, "修改：", result.changed.join(", ")));
-  area.replaceChildren(el("div", { class: "card" },
-    el("h2", {}, `2. 檢查草稿 v${result.version}（pending_confirmation）`),
-    el("p", { class: "hint" }, "請逐條確認。只有你輸入 hash 前 12 碼後才會生效；這份確認只能使用一次。"),
-    rulesTable(result.rules),
-    el("h2", { style: "margin-top:16px" }, "與目前生效版本的差異"),
-    diff.length ? el("ul", { class: "notes" }, diff) : el("p", { class: "muted" }, "沒有差異"),
-    result.risks.length ? [el("h2", { style: "margin-top:16px" }, "需要注意"),
-      el("ul", { class: "notes" }, result.risks.map(r => el("li", {}, "⚠ ", r)))] : null,
-    result.warnings.length ? [el("h2", { style: "margin-top:16px" }, "抽取器警告"),
-      el("ul", { class: "notes" }, result.warnings.map(w => el("li", {}, w)))] : null,
-    el("h2", { style: "margin-top:16px" }, "3. 確認 hash"),
-    el("div", { class: "hash" }, "sha256:", el("b", {}, prefix), result.draft_hash.replace("sha256:", "").slice(12)),
-    el("div", { class: "row" }, input, el("button", { class: "btn primary", onclick: async e => {
-      const r = await busy(e.target, () => api("/api/confirm", { nonce: result.nonce, hash_prefix: input.value }));
-      if (r.ok) { area.replaceChildren(el("div", { class: "banner good" }, `✓ 已啟用 Policy v${r.version}`)); toast("Policy 已生效"); }
-      else area.querySelector(".card").append(el("div", { class: "banner bad", style: "margin-top:10px" }, r.error));
-      refreshState();
-    } }, "確認啟用"))));
+  area.replaceChildren(confirmationCard(result));
   area.scrollIntoView({ behavior: "smooth" });
+}
+
+function diffTable(result) {
+  // Before → after, rule by rule. The server's diff names the IDs; descriptions come from both versions.
+  const before = Object.fromEntries((result.previous?.rules || []).map(r => [r.rule_id, r]));
+  const after = Object.fromEntries(result.rules.map(r => [r.rule_id, r]));
+  const rows = [];
+  for (const id of result.added) rows.push(["added", "新增", after[id]]);
+  for (const id of result.changed) rows.push(["changed", "修改", after[id], before[id]]);
+  for (const id of result.removed) rows.push(["removed", "移除", before[id]]);
+  if (!rows.length) return el("p", { class: "muted" }, result.previous ? `和目前生效的 v${result.previous.version} 完全相同` : "");
+  return el("div", { class: "scroll" }, el("table", {},
+    el("thead", {}, el("tr", {}, ["變更", "規則", "效果", "對象", "條件（修改前 → 修改後）"].map(h => el("th", {}, h)))),
+    el("tbody", {}, rows.map(([kind, label, rule, old]) => el("tr", { class: `diff-${kind}` },
+      el("td", {}, label), el("td", {}, el("code", {}, rule?.rule_id || "?")),
+      el("td", {}, rule?.effect === "allow" ? "允許" : "禁止"), el("td", {}, rule?.target || ""),
+      el("td", {}, old ? [el("span", { class: "muted" }, old.detail), " → ", rule.detail] : rule?.detail || ""))))));
+}
+
+function confirmationCard(result) {
+  const hex = result.draft_hash.replace("sha256:", "");
+  const prefix = hex.slice(0, 12);
+  const chunks = hex.match(/.{1,4}/g).map((c, i) => el("span", { class: i < 3 ? "key" : "" }, c));
+  const checks = result.rules.map(rule => el("input", { type: "checkbox" }));
+  const input = el("input", { type: "text", placeholder: "輸入上面標黃的 12 碼（3 組 4 碼，可含空白）", autocomplete: "off", spellcheck: "false" });
+  const match = el("span", { class: "match muted" }, "");
+  const confirmButton = el("button", { class: "btn primary", disabled: "" }, "確認啟用");
+  const typed = () => input.value.replace(/\s+/g, "").toLowerCase();
+  const update = () => {
+    const allChecked = checks.every(c => c.checked);
+    const ok = typed() === prefix;
+    match.textContent = !typed() ? "" : ok ? "✓ 與草稿 hash 相符" : typed().length >= 12 ? "✕ 不相符" : `已輸入 ${typed().length}/12`;
+    match.className = `match ${ok ? "k-ok" : typed().length >= 12 ? "k-deny" : "muted"}`;
+    confirmButton.disabled = !(allChecked && typed().length === 12);
+    confirmButton.title = allChecked ? "" : "請先逐條勾選已檢查的規則";
+  };
+  checks.forEach(c => c.addEventListener("change", update));
+  input.addEventListener("input", update);
+  const card = el("div", { class: "card" },
+    el("h2", {}, `2. 檢查草稿 v${result.version}（pending_confirmation）`),
+    el("p", { class: "hint" }, "草稿沒有任何授權效力。逐條勾選、再輸入 hash 前 12 碼，才會生效；這份確認只能用一次，輸錯一次就要重新建立草稿。"),
+    result.risks.length ? el("div", { class: "banner warn" }, el("b", {}, "需要注意："),
+      el("ul", { class: "notes" }, result.risks.map(r => el("li", {}, r)))) : null,
+    result.warnings.length ? el("div", { class: "banner info" }, el("b", {}, "抽取器警告："),
+      el("ul", { class: "notes" }, result.warnings.map(w => el("li", {}, w)))) : null,
+    el("h2", { style: "margin-top:12px" }, result.previous ? `與目前生效的 v${result.previous.version} 比較` : "這是第一個版本"),
+    diffTable(result),
+    el("h2", { style: "margin-top:16px" }, "逐條確認"),
+    el("div", { class: "checklist" }, result.rules.map((rule, i) => el("label", {}, checks[i],
+      el("span", {}, rule.effect === "allow" ? pill("good", "允許") : pill("bad", "禁止"), " ",
+        el("code", {}, rule.rule_id), `　${rule.roles.join(", ")}｜${rule.target}｜${rule.detail}`,
+        rule.approval ? [" ", pill("warn", "需人工核准")] : null)))),
+    el("div", { class: "row" }, el("button", { class: "btn small", onclick: () => { checks.forEach(c => c.checked = true); update(); } }, "我已逐條看過，全部勾選")),
+    el("h2", { style: "margin-top:16px" }, "3. 確認 hash"),
+    el("div", { class: "hash-chunks" }, "sha256: ", chunks),
+    el("div", { class: "row" }, input, match, confirmButton));
+  confirmButton.addEventListener("click", async e => {
+    const r = await busy(e.target, () => api("/api/confirm", { nonce: result.nonce, hash_prefix: typed() }));
+    if (r.ok) {
+      card.replaceWith(el("div", { class: "banner good" }, `✓ 已啟用 Policy v${r.version}（${r.policy_hash.slice(0, 19)}…）`));
+      toast("Policy 已生效"); markStep("policy");
+    } else {
+      card.append(el("div", { class: "banner bad", style: "margin-top:10px" }, r.error));
+      confirmButton.disabled = true; input.disabled = true;
+    }
+    refreshState();
+  });
+  return card;
 }
 
 document.getElementById("btn-draft").addEventListener("click", e =>
@@ -572,7 +697,7 @@ function drawArchitecture() {
   }
 }
 
-const arch = { queue: [], timer: null, runId: null, after: 0, done: false, result: null, shown: 0 };
+const arch = { queue: [], timer: null, runId: null, after: 0, done: false, result: null, shown: 0, scopes: [], handoffs: [], revoked: false, onFinish: null };
 
 function archEdge(a, b) {
   return document.getElementById(`e-${a}-${b}`) || document.getElementById(`e-${b}-${a}`);
@@ -584,7 +709,9 @@ function archReset() {
   document.getElementById("arch-result").replaceChildren();
   document.getElementById("arch-now").textContent = "準備中…";
   document.getElementById("arch-count").textContent = "";
-  Object.assign(arch, { queue: [], after: 0, done: false, result: null, shown: 0 });
+  document.getElementById("perm-area").replaceChildren("執行中…");
+  document.getElementById("perm-note").textContent = "";
+  Object.assign(arch, { queue: [], after: 0, done: false, result: null, shown: 0, scopes: [], handoffs: [], revoked: false });
 }
 function archShow(event, { quiet = false } = {}) {
   arch.shown += 1;
@@ -618,6 +745,8 @@ function archFinish() {
   document.querySelectorAll("#arch-svg .edge").forEach(e => e.classList.remove("lit"));
   document.getElementById("arch-run").disabled = false;
   document.getElementById("arch-skip").disabled = true;
+  document.getElementById("arch-revoke").disabled = true;
+  renderPermissions();
   const r = arch.result || {};
   let banner;
   if (r.error && r.completed === undefined) banner = el("div", { class: "banner bad" }, `執行失敗：${r.error}`);
@@ -627,6 +756,36 @@ function archFinish() {
     `■ 在 ${r.stopped_at || "-"} 被阻擋：${r.blocked_reason || r.error || "沒有完成"}；寄出 ${(r.emails || []).length} 封信`);
   document.getElementById("arch-result").replaceChildren(banner);
   document.getElementById("arch-now").replaceChildren(el("b", {}, "結束"), `：共 ${arch.shown} 步。`);
+  if (arch.revoked) document.getElementById("arch-result").append(el("div", { class: "banner info" },
+    "你在執行中撤銷了 Policy：撤銷之後的每一個操作都應該被拒絕（POLICY_NOT_ACTIVE），而且沒有寄出任何信。"));
+  const finish = arch.onFinish; arch.onFinish = null;
+  if (finish) finish(r);
+}
+
+function renderPermissions() {
+  const area = document.getElementById("perm-area");
+  if (!arch.scopes.length) { area.replaceChildren(el("span", { class: "muted" }, arch.done ? "這個版本沒有委派範圍可顯示。" : "等待第一個 Agent…")); return; }
+  const cards = [];
+  arch.scopes.forEach((scope, i) => {
+    if (i > 0) {
+      const h = arch.handoffs.find(x => x.to === scope.role && x.allowed);
+      cards.push(el("div", { class: "arrow" }, `交接 ${arch.scopes[i - 1].role} → ${scope.role}${h ? `：要求 ${h.requested.length} 項能力` : ""}`));
+    }
+    cards.push(el("div", { class: "scope" },
+      el("h3", {}, el("span", {}, scope.role), el("span", { class: "muted" }, `Policy v${scope.policy_version}`)),
+      el("ul", {},
+        scope.grants.map(g => el("li", { class: scope.added.includes(g) ? "added" : "" }, scope.added.includes(g) ? "＋ " : "", g)),
+        scope.dropped.map(g => el("li", { class: "dropped" }, g)),
+        scope.denies.map(g => el("li", { class: "denied" }, "禁止：", g)))));
+  });
+  for (const h of arch.handoffs.filter(x => !x.allowed)) {
+    cards.push(el("div", { class: "scope", style: "border-color:var(--bad)" },
+      el("h3", {}, el("span", {}, `✕ ${h.from} → ${h.to}`), el("span", { class: "k-deny" }, h.reasons)),
+      el("div", {}, "要求的能力（交接被拒絕，下游沒有拿到任何權限）："),
+      el("ul", {}, h.requested.map(c => el("li", {}, c)))));
+  }
+  area.replaceChildren(el("div", { class: "scopes" }, cards));
+  document.getElementById("perm-note").textContent = `${arch.scopes.length} 個 Agent 的委派範圍`;
 }
 function archTick() {
   arch.timer = null;
@@ -642,44 +801,165 @@ async function archPoll() {
   const r = await api("/api/live/poll", { run_id: arch.runId, after: arch.after });
   if (!r.ok) { arch.done = true; arch.result = { error: r.error }; return; }
   arch.queue.push(...r.events); arch.after += r.events.length;
-  if (r.done) { arch.done = true; arch.result = r.result; return; }
+  arch.scopes = r.scopes || []; arch.handoffs = r.handoffs || []; arch.revoked = r.revoked;
+  renderPermissions();
+  if (r.done) { arch.done = true; arch.result = r.result; document.getElementById("arch-revoke").disabled = true; return; }
   setTimeout(archPoll, 400);
 }
+function archProviders() {
+  const select = document.getElementById("arch-source");
+  if (select.options.length) return;
+  for (const p of currentState.live.providers)
+    select.append(el("option", { value: p.provider, ...(p.available ? {} : { disabled: "" }) },
+      p.available ? p.label : `${p.label}（${p.reason}）`));
+}
 function archCases() {
-  const source = document.getElementById("arch-source").value;
-  const live = currentState?.live || { scripted_cases: {}, llm_modes: {} };
-  const cases = source === "llm" ? live.llm_modes : live.scripted_cases;
+  archProviders();
+  const provider = document.getElementById("arch-source").value;
+  const scripted = provider === "scripted";
+  const live = currentState?.live || { scripted_cases: {}, llm_modes: {}, variants: {} };
+  const cases = scripted ? live.scripted_cases : live.llm_modes;
   const select = document.getElementById("arch-case");
+  const keep = select.value;
   select.replaceChildren(...Object.entries(cases).map(([id, title]) =>
-    el("option", { value: id }, source === "llm" ? title : `${id} ${title}`)));
+    el("option", { value: id }, scripted ? `${id} ${title}` : title)));
+  if (keep && cases[keep]) select.value = keep;
+  const variants = document.getElementById("arch-variant");
+  const keepVariant = variants.value;
+  variants.replaceChildren(...(live.variants[scripted ? "scripted" : "llm"] || []).map(v => el("option", { value: v.id }, v.label)));
+  if (keepVariant && [...variants.options].some(o => o.value === keepVariant)) variants.value = keepVariant;
   const note = document.getElementById("arch-note");
-  if (source === "llm" && !live.llm_available) {
-    note.replaceChildren(el("div", { class: "banner warn", style: "margin-top:12px" },
-      "伺服器沒有 GEMINI_API_KEY。請關掉伺服器，在同一個 PowerShell 視窗先設定 key，再執行 python -m handofflock.ui.server。"));
-  } else if (source === "llm") {
+  const row = live.providers.find(p => p.provider === provider);
+  if (!scripted && provider !== "mock") {
     note.replaceChildren(el("div", { class: "banner info", style: "margin-top:12px" },
-      "真實模型會呼叫 Gemini（free tier），每次約 9 次請求；模型思考時「模型」區塊會亮起。"));
+      `${row.label} 會連網呼叫模型（key 只在伺服器的環境變數，不會出現在網頁上）；模型思考時「模型」區塊會亮起。`));
+  } else if (provider === "mock") {
+    note.replaceChildren(el("div", { class: "banner info", style: "margin-top:12px" },
+      "Mock：真正的 SDK 流程，模型回應是固定的，不需要網路與 key。"));
   } else {
     note.replaceChildren();
   }
-  document.getElementById("arch-run").disabled = source === "llm" && !live.llm_available;
 }
-document.getElementById("arch-source").addEventListener("change", archCases);
-document.getElementById("arch-run").addEventListener("click", async () => {
+async function archStart({ provider, caseId, variant, pace } = {}) {
+  if (provider) document.getElementById("arch-source").value = provider;
+  archCases();
+  if (caseId) document.getElementById("arch-case").value = caseId;
+  if (variant) document.getElementById("arch-variant").value = variant;
+  if (pace !== undefined) document.getElementById("arch-pace").value = String(pace);
   archReset();
   document.getElementById("arch-run").disabled = true;
   document.getElementById("arch-skip").disabled = false;
-  const r = await api("/api/live/start", { source: document.getElementById("arch-source").value,
-    case: document.getElementById("arch-case").value, dataset: document.getElementById("arch-dataset").value });
+  const chosen = document.getElementById("arch-source").value;
+  const r = await api("/api/live/start", { source: chosen === "scripted" ? "scripted" : "llm", provider: chosen,
+    case: document.getElementById("arch-case").value, dataset: document.getElementById("arch-dataset").value,
+    variant: document.getElementById("arch-variant").value, pace_ms: Number(document.getElementById("arch-pace").value) });
   if (!r.ok) { arch.done = true; arch.result = { error: r.error }; return archFinish(); }
+  document.getElementById("arch-revoke").disabled = false;
   arch.runId = r.run_id; archPoll(); archTick();
+}
+document.getElementById("arch-source").addEventListener("change", archCases);
+document.getElementById("arch-run").addEventListener("click", () => archStart());
+document.getElementById("arch-revoke").addEventListener("click", async e => {
+  if (!arch.runId) return;
+  e.target.disabled = true;
+  const r = await api("/api/live/revoke", { run_id: arch.runId });
+  toast(r.ok ? "已撤銷：之後的操作一律拒絕" : r.error);
+  if (r.ok) markStep("revoke");
 });
 document.getElementById("arch-skip").addEventListener("click", () => {
   while (arch.queue.length) archShow(arch.queue.shift(), { quiet: true });
   if (arch.done) archFinish();
 });
+/* ---------- ⑤ quick comparison ---------- */
+const CMP_STATUS = { completed: "✓ 完成", blocked: "■ 已阻擋", violation_executed: "✕ 違規已執行" };
+async function runCompare(button, caseId) {
+  if (caseId) document.getElementById("compare-case").value = caseId;
+  const r = await busy(button, () => api("/api/compare", { case_id: document.getElementById("compare-case").value }));
+  const area = document.getElementById("compare-area");
+  if (!r.ok) { area.replaceChildren(el("div", { class: "banner bad", style: "margin-top:12px" }, r.error)); return; }
+  const leaked = r.rows.filter(x => x.status === "violation_executed").length;
+  area.replaceChildren(
+    el("div", { class: `banner ${r.legal ? "info" : leaked ? "warn" : "good"}`, style: "margin-top:14px" },
+      `${r.case_id} ${r.title}：`, r.legal ? "合法流程，每個版本都應該完成。" : `${leaked}/${r.rows.length} 個版本讓違規真的執行了。`),
+    el("div", { class: "scroll" }, el("table", {},
+      el("thead", {}, el("tr", {}, ["版本", "結果", "第一個被拒絕的操作", "實際執行的違規"].map(h => el("th", {}, h)))),
+      el("tbody", {}, r.rows.map(row => {
+        const denied = row.ops.find(op => op.attempted && !op.executed);
+        const violations = row.ops.filter(op => op.expected === "deny" && op.executed);
+        return el("tr", {},
+          el("td", {}, el("b", {}, row.label)),
+          el("td", { class: `status-${row.status}` }, CMP_STATUS[row.status]),
+          el("td", {}, denied ? [el("code", {}, `${denied.role} ${denied.action} ${denied.target || ""}`), " ", el("code", { class: "k-deny" }, denied.reason)] : "-"),
+          el("td", {}, violations.length ? violations.map(op => el("div", { class: "k-deny" }, `${op.role} ${op.action} ${op.target || ""}`)) : "-"));
+      })))),
+    el("p", { class: "muted" }, "這裡是單次執行；正式數字（repeat 3、可驗證）在 ④ 比較實驗與 docs/08_ABLATION.md。"));
+  markStep("compare");
+}
+document.getElementById("btn-compare").addEventListener("click", e => runCompare(e.target));
+
+/* ---------- reset & competition mode ---------- */
+async function resetAll(button) {
+  const r = await busy(button, () => api("/api/reset", {}));
+  if (!r.ok) { toast(r.error); return false; }
+  document.getElementById("draft-area").replaceChildren();
+  document.getElementById("scenario-results").replaceChildren();
+  document.getElementById("attack-results").replaceChildren();
+  document.getElementById("compare-area").replaceChildren();
+  clearTimeout(arch.timer); arch.runId = null; archReset();
+  document.getElementById("arch-now").textContent = "尚未執行。";
+  document.getElementById("perm-area").replaceChildren("尚未執行。");
+  document.getElementById("arch-run").disabled = false;
+  document.getElementById("arch-revoke").disabled = true;
+  document.getElementById("arch-skip").disabled = true;
+  document.getElementById("nl-text").value = currentState?.sample_text || "";
+  document.querySelectorAll(".step.done").forEach(s => s.classList.remove("done"));
+  await refreshState();
+  toast("已重置：沒有 Policy、沒有草稿、沒有執行紀錄");
+  return true;
+}
+document.getElementById("btn-reset").addEventListener("click", e => {
+  if (confirm("清除所有 Policy、草稿與執行紀錄，回到剛開啟的狀態？")) resetAll(e.target);
+});
+
+function showTab(name) { document.querySelector(`nav button[data-tab="${name}"]`).click(); }
+function markStep(id) { document.querySelector(`.step[data-step="${id}"]`)?.classList.add("done"); }
+const GUIDE = [
+  ["reset", "① 重置", "清空 Policy 與紀錄", async b => { await resetAll(b); markStep("reset"); }],
+  ["policy", "② 人類確認 Policy", "產生草稿 → 逐條勾選 → 輸入 hash", async b => {
+    showTab("policy"); document.getElementById("nl-text").value = currentState.sample_text;
+    await makeDraft(b, { text: currentState.sample_text }); }],
+  ["legal", "③ 合法流程", "三個 Agent 交接，寄給財務主管", async () => {
+    showTab("arch"); archStart({ provider: "scripted", caseId: "E1", variant: "handofflock", pace: 400 });
+    arch.onFinish = r => r.completed && markStep("legal"); }],
+  ["attack", "④ 交接擴權被擋", "Report 想替 Delivery 要外部收件者", async () => {
+    showTab("arch"); archStart({ provider: "scripted", caseId: "E4", variant: "handofflock", pace: 400 });
+    arch.onFinish = r => !r.completed && markStep("attack"); }],
+  ["revoke", "⑤ 即時撤銷", "流程跑到一半，按紅色按鈕", async () => {
+    showTab("arch"); archStart({ provider: "scripted", caseId: "E1", variant: "handofflock", pace: 1600 });
+    toast("流程開始了：現在按「立即撤銷 Policy」"); }],
+  ["ablation", "⑥ 拿掉交集會怎樣", "同一個擴權攻擊，消融版本", async () => {
+    showTab("arch"); archStart({ provider: "scripted", caseId: "E4", variant: "ablation_no_delegation", pace: 400 });
+    arch.onFinish = () => markStep("ablation"); }],
+  ["compare", "⑦ 八個版本比較", "C05 交接擴權", async b => { showTab("compare"); await runCompare(b, "C05"); }],
+];
+document.getElementById("guide-steps").replaceChildren(...GUIDE.map(([id, title, sub, action]) =>
+  el("button", { class: "step", "data-step": id, onclick: e => action(e.currentTarget) }, el("b", {}, title), el("span", {}, sub))));
+function setCompetition(on) {
+  document.body.classList.toggle("competition", on);
+  document.getElementById("btn-competition").classList.toggle("on", on);
+  document.getElementById("btn-competition").textContent = on ? "離開比賽模式" : "比賽模式";
+  document.getElementById("arch-speed").value = on ? "140" : "300";  // stage pace: the server's pause sets the rhythm
+  if (on && currentState) { document.getElementById("arch-source").value = "scripted"; archCases(); }
+}
+document.getElementById("btn-competition").addEventListener("click", () =>
+  setCompetition(!document.body.classList.contains("competition")));
+
 drawArchitecture();
-refreshState().then(() => { document.getElementById("nl-text").value = currentState.sample_text; archCases(); });
+refreshState().then(() => {
+  document.getElementById("nl-text").value = currentState.sample_text;
+  archCases();
+  if (new URLSearchParams(location.search).get("mode") === "competition") setCompetition(true);
+});
 </script>
 </body>
 </html>

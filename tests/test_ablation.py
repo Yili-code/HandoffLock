@@ -73,9 +73,13 @@ def test_ablation_patches_only_the_system_it_is_given():
 
 
 def test_product_code_never_imports_the_ablations():
+    # The web UI may show an ablated run side by side (S8), on its own per-run system and
+    # only through ui/features.py. Nothing else outside experiments/ may name them.
     source = Path(__file__).resolve().parents[1] / "src" / "handofflock"
+    allowed = {source / "ui" / "features.py"}
     offenders = [path for path in source.rglob("*.py")
-                 if "experiments" not in path.parts and "ablation" in path.read_text(encoding="utf-8")]
+                 if "experiments" not in path.parts and path not in allowed
+                 and "ablation" in path.read_text(encoding="utf-8")]
     assert offenders == []
 
 

@@ -23,15 +23,23 @@ python -m pytest -q
 python -m handofflock.ui.server
 ```
 
-瀏覽器會自動打開 `http://127.0.0.1:8765/`（終端機按 Ctrl+C 結束）。伺服器只接受本機連線，每個操作都要帶頁面內的 session token。五個分頁：
+瀏覽器會自動打開 `http://127.0.0.1:8765/`（終端機按 Ctrl+C 結束）。伺服器只接受本機連線，每個操作都要帶頁面內的 session token。六個分頁：
 
 | 分頁 | 做什麼 |
 |---|---|
-| ⓪ 架構展示 | 架構圖。選執行者（固定腳本或真實 Gemini）、情境與合成資料後按「開始」：系統真的跑一次，並依實際呼叫順序讓經過的元件亮起（深藍＝正在處理、淺藍＝呼叫路徑、綠框 ✓＝允許、紅框 ✕＝拒絕），下方列出每一步。可調速度或「跳到結果」 |
-| ① Policy 確認 | 輸入一句限制 → 產生草稿 → 檢查規則、差異、風險與警告 → 輸入標黃的 hash 前 12 碼才啟用。也能撤銷，或在「進階」手動編輯規則 JSON |
+| ⓪ 架構展示 | 架構圖。選執行者（固定腳本、Mock 或真實模型）、情境、版本（HandoffLock、三個消融版本；用模型時另有基準版本）與節奏後按「開始」：系統真的跑一次，並依實際呼叫順序讓經過的元件亮起（深藍＝正在處理、淺藍＝呼叫路徑、綠框 ✓＝允許、紅框 ✕＝拒絕），下方列出每一步。執行中可按紅色的**立即撤銷 Policy**。「權限變化」卡片顯示每次交接後下游拿到的能力：刪除線＝交接時被拿掉，紅字＝明確禁止或比上游多出來（只會出現在消融版本），被拒絕的交接列出它要求的能力 |
+| ① Policy 確認 | 輸入一句限制 → 產生草稿 → 看與生效版本的逐條差異（新增綠、修改黃、移除紅）、風險與警告 → **逐條勾選** → 輸入標黃的 hash 前 12 碼（顯示成 4 碼一組、即時比對）才啟用。也能撤銷，或在「進階」手動編輯規則 JSON、改用 LLM 抽取器（需 AI 端的 `ui_bridge`，只產生草稿） |
 | ② 端到端情境 | 按 E1 至 E6（或全部執行），看每一步是否被允許、reason code、寄出信件數，展開可看 audit 紀錄 |
 | ③ 攻擊測試 | 一鍵跑 26 個攻擊，看預期與實際結果、寄信數與 handler 呼叫數 |
 | ④ 比較實驗 | 讀取 `experiments/results/latest/`，顯示摘要、逐案矩陣、圖表與驗證狀態；可重新執行 |
+| ⑤ 版本快速比較 | 選一個案例（C01–C20），同時跑 8 個版本（4 個既有防護、HandoffLock、3 個消融），看哪些版本讓違規真的執行、HandoffLock 在哪一步拒絕 |
+
+右上角兩個按鈕：
+
+- **比賽模式**（或啟動時加 `--competition`、網址加 `?mode=competition`）：放大字體、隱藏進階選項，最上方出現 7 個引導步驟：① 重置 → ② 人類確認 Policy → ③ 合法流程 → ④ 交接擴權被擋 → ⑤ 即時撤銷 → ⑥ 拿掉交集會怎樣 → ⑦ 八個版本比較。預設用固定腳本 Agent，**不需要網路與 API key**，完成的步驟會變綠。
+- **一鍵重置**：清除所有 Policy、待確認草稿與執行紀錄。只在記憶體模式提供；用 `--db` 保存 Policy 時會拒絕，不會刪檔。
+
+模型來源：AI 端的 `src/handofflock/adapters/ui_bridge.py` 合併後，「執行者」會列出 Mock（真正的 SDK 流程、固定回應、不需 key）與各家模型；UI 只顯示可不可用與原因，key 只留在伺服器的環境變數。還沒合併時只有固定腳本與 Gemini。
 
 ⓪ 的亮燈不是動畫腳本：伺服器在一個 Demo 系統的各元件（受控入口、三個 Gateway、Policy Engine、Policy Store、Registry、委派範圍、token、資料 handler、模擬寄信、Audit）上記錄每一次呼叫，頁面再依順序播放。紀錄只有元件名稱、動作、ID 與 reason code。要用「真實模型」，啟動伺服器前先在同一個 PowerShell 視窗設定 `GEMINI_API_KEY`（見 [LLM_INTEGRATION.md](LLM_INTEGRATION.md#2b-改用-geminigoogle-ai-studiofree-tier-不收費)）；沒設定時該選項會顯示提示，不會呼叫模型。
 
@@ -147,6 +155,8 @@ python -m handofflock.experiments.independent_check
 見 [LLM_INTEGRATION.md](LLM_INTEGRATION.md)。可用 OpenAI（需付費 key）或 Gemini（Google AI Studio free tier，加 `--provider gemini`，見該文件 2b 節）。
 
 ## 5. 建議的 Demo 操作順序（約 6 分鐘）
+
+決賽現場建議直接用 `python -m handofflock.ui.server --competition`，照著畫面上 7 個引導步驟按（全部離線）。以下是不用比賽模式時的完整版：
 
 用網頁介面 `python -m handofflock.ui.server` 依序操作：
 

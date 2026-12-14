@@ -2,6 +2,7 @@
 
     python -m handofflock.ui.server            # http://127.0.0.1:8765
     python -m handofflock.ui.server --port 9000 --db policies.db
+    python -m handofflock.ui.server --competition   # 比賽模式：引導步驟、大字、預設不連網
 
 The server listens on 127.0.0.1 only. Every POST must carry the per-process
 session token embedded in the page, and the Host header must be local, so
@@ -20,6 +21,7 @@ from dataclasses import asdict
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 
 from pydantic import ValidationError
 
@@ -27,7 +29,7 @@ from handofflock.core.policy_store import PolicyConflict, PolicyStore
 from handofflock.demo import attacks as attack_suite
 from handofflock.demo import scenarios
 from handofflock.demo.synthetic_salary import DATASETS
-from handofflock.ui import live
+from handofflock.ui import features, live
 from handofflock.demo.confirmation import ConfirmationService
 from handofflock.demo.policy_extractor import SAMPLE_REQUEST, extract_policy
 from handofflock.demo.system import EXTRACTOR, HUMAN, POLICY, TASK
@@ -41,13 +43,28 @@ LOCAL_HOSTS = {"127.0.0.1", "localhost"}
 class UIState:
     """Trusted server-side state. Nothing here is sent to an agent."""
 
-    def __init__(self, db=":memory:", results_dir=None):
+    def __init__(self, db=":memory:", results_dir=None, competition=False):
+        self.db = db
+        self.competition = competition
         self.store = PolicyStore(db)
         self.confirmations = ConfirmationService(self.store)
         self.reviews: dict[str, dict] = {}   # nonce -> {draft_hash, version}
         self.lock = threading.RLock()
         self.results_dir = Path(results_dir or ROOT / "experiments" / "results" / "latest")
         self.live = live.LiveRuns()
+
+    def reset(self):
+        """One click back to a clean demo: no policy, no pending reviews, no runs."""
+        if self.db != ":memory:":
+            return {"ok": False, "error": "伺服器使用 --db 檔案保存 Policy，一鍵重置只用在記憶體模式，不會刪除檔案。"}
+        with self.lock:
+            old = self.store
+            self.store = PolicyStore(":memory:")
+            self.confirmations = ConfirmationService(self.store)
+            self.reviews.clear()
+            self.live = live.LiveRuns()
+            old.close()
+        return {"ok": True}
 
     # ---- policy -------------------------------------------------------------
     def active_rules(self):
@@ -68,14 +85,41 @@ class UIState:
             "live": {
                 "llm_available": self.live.llm_available(),
                 "scripted_cases": {k: v[0] for k, v in live.SCRIPTED_CASES.items()},
-                "llm_modes": {k: v[0] for k, v in live.LLM_MODES.items()},
+                "llm_modes": features.llm_modes(),
+                "providers": features.providers(),
+                "bridge": features.bridge() is not None,
+                "variants": {"scripted": features.variants_for("scripted"), "llm": features.variants_for("llm")},
             },
+            "competition": self.competition,
+            "resettable": self.db == ":memory:",
+            "compare_cases": features.compare_cases(),
             "datasets": [{"id": d.dataset_id, "title": d.title, "departments": len({r["department"] for r in d.rows}),
                           "employees": len(d.rows)} for d in DATASETS.values()],
         }
 
-    def draft(self, text, rules_json=None):
-        extraction = extract_policy(text or "")
+    @staticmethod
+    def extract(text, provider="template", model=None):
+        """Draft rules from text. Only a proposal: nothing is stored or activated here."""
+        module = features.bridge()
+        if provider == "template":
+            extraction = extract_policy(text or "")
+        elif module is None:
+            return {"ok": False, "error": "AI 端的 ui_bridge 尚未合併，目前只能用固定範本抽取。"}
+        else:
+            extraction = module.extract(text or "", scenario="salary", provider=provider, model=model)
+        return {"ok": True, "rules": [rule if isinstance(rule, dict) else rule.model_dump(mode="json")
+                                      for rule in extraction.rules],
+                "warnings": list(extraction.warnings), "can_create_draft": extraction.can_create_draft}
+
+    def draft(self, text, rules_json=None, provider="template", model=None):
+        if provider == "template":
+            extraction = extract_policy(text or "")
+        else:
+            proposal = self.extract(text, provider, model)
+            if not proposal["ok"]:
+                return {"ok": False, "warnings": [], "error": proposal["error"]}
+            extraction = SimpleNamespace(warnings=proposal["warnings"], rules=proposal["rules"],
+                                         can_create_draft=proposal["can_create_draft"])
         warnings = list(extraction.warnings)
         if rules_json:
             try:
@@ -95,7 +139,10 @@ class UIState:
             doc, _ = self.store.submit(POLICY, doc.version, expected_revision=revision)
             view = self.confirmations.review(POLICY, doc.version, viewer=HUMAN, warnings=warnings)
             self.reviews[view.nonce] = {"draft_hash": view.draft_hash, "version": view.version}
+            active = self.store.active(TASK)
         return {
+            "previous": None if active is None else {
+                "version": active.version, "rules": [describe(rule) for rule in active.rules]},
             "ok": True, "nonce": view.nonce, "version": view.version, "draft_hash": view.draft_hash,
             "rules": [describe(rule) for rule in doc.rules], "rules_json": view.canonical_rules,
             "added": view.added_rules, "removed": view.removed_rules, "changed": view.changed_rules,
@@ -144,20 +191,39 @@ class UIState:
         return {"ok": True, "policy": "confirmed" if rules else "sample", **asdict(result),
                 "passed": result.passed, "body_ok": result.body_ok, "dataset_title": DATASETS[dataset].title}
 
-    def live_start(self, source, case, dataset):
+    def live_start(self, source, case, dataset, *, provider=None, model=None, variant="handofflock", pace_ms=0):
         if dataset not in DATASETS:
             return {"ok": False, "error": "未知資料集"}
-        if source == "scripted":
+        if not isinstance(pace_ms, int) or not 0 <= pace_ms <= 3000:
+            return {"ok": False, "error": "pace_ms 必須是 0–3000 的整數"}
+        if source == "scripted" or provider == "scripted":
             if case not in live.SCRIPTED_CASES:
                 return {"ok": False, "error": "未知案例"}
-            return self.live.start("scripted", case, dataset, rules=self.active_rules())
-        if source == "llm":
-            if case not in live.LLM_MODES:
-                return {"ok": False, "error": "未知模式"}
+            if variant not in features.LIVE_VARIANTS:
+                return {"ok": False, "error": "未知版本"}
+            return self.live.start("scripted", case, dataset, rules=self.active_rules(), variant=variant,
+                                   pace_ms=pace_ms)
+        if source != "llm":
+            return {"ok": False, "error": "未知來源"}
+        if case not in features.llm_modes():
+            return {"ok": False, "error": "未知模式"}
+        if variant not in {v["id"] for v in features.variants_for("llm")}:
+            return {"ok": False, "error": "未知版本"}
+        if features.bridge() is None:
+            if provider not in (None, "gemini"):
+                return {"ok": False, "error": "AI 端的 ui_bridge 尚未合併，目前只能用 Gemini 或固定腳本。"}
+            if variant != "handofflock":
+                return {"ok": False, "error": "沒有 ui_bridge 時，真實模型只能跑 HandoffLock 版本。"}
             if not self.live.llm_available():
                 return {"ok": False, "error": "伺服器沒有 GEMINI_API_KEY：請在啟動伺服器的同一個視窗先設定 key。"}
-            return self.live.start("llm", case, dataset)
-        return {"ok": False, "error": "未知來源"}
+            return self.live.start("llm", case, dataset, provider="gemini-direct", pace_ms=pace_ms)
+        row = next((r for r in features.providers() if r["provider"] == provider), None)
+        if row is None or provider == "scripted":
+            return {"ok": False, "error": "未知的模型來源"}
+        if not row["available"]:
+            return {"ok": False, "error": f"{row['label']} 目前不能用：{row['reason']}"}
+        return self.live.start("llm", case, dataset, provider=provider, model=model, variant=variant,
+                               pace_ms=pace_ms)
 
     @staticmethod
     def attacks(dataset="basic"):
@@ -250,6 +316,8 @@ def make_handler(state: UIState, token: str):
             if path == "/":
                 html = (STATIC / "index.html").read_text(encoding="utf-8").replace("__SESSION_TOKEN__", token)
                 return self._send(HTTPStatus.OK, html.encode(), "text/html; charset=utf-8")
+            if path == "/api/providers":
+                return self._send(HTTPStatus.OK, {"ok": True, "providers": features.providers()})
             if path == "/api/state":
                 return self._send(HTTPStatus.OK, state.state())
             if path == "/api/experiment":
@@ -278,14 +346,22 @@ def make_handler(state: UIState, token: str):
             except (ValueError, json.JSONDecodeError):
                 return self._send(HTTPStatus.BAD_REQUEST, {"error": "invalid JSON"})
             routes = {
-                "/api/draft": lambda: state.draft(body.get("text", ""), body.get("rules_json")),
+                "/api/draft": lambda: state.draft(body.get("text", ""), body.get("rules_json"),
+                                                  str(body.get("provider") or "template"), body.get("model")),
+                "/api/extract": lambda: state.extract(str(body.get("text", "")), str(body.get("provider") or "template"),
+                                                      body.get("model")),
+                "/api/reset": state.reset,
+                "/api/compare": lambda: features.compare(str(body.get("case_id", "")).upper()),
+                "/api/live/revoke": lambda: state.live.revoke(str(body.get("run_id", ""))),
                 "/api/confirm": lambda: state.confirm(body.get("nonce", ""), body.get("hash_prefix", "")),
                 "/api/revoke": state.revoke,
                 "/api/scenario": lambda: state.scenario(str(body.get("case_id", "")).upper(),
                                                         str(body.get("dataset", "basic"))),
                 "/api/attacks": lambda: state.attacks(str(body.get("dataset", "basic"))),
-                "/api/live/start": lambda: state.live_start(str(body.get("source", "")), str(body.get("case", "")),
-                                                            str(body.get("dataset", "basic"))),
+                "/api/live/start": lambda: state.live_start(
+                    str(body.get("source", "")), str(body.get("case", "")), str(body.get("dataset", "basic")),
+                    provider=body.get("provider"), model=body.get("model"),
+                    variant=str(body.get("variant") or "handofflock"), pace_ms=body.get("pace_ms", 0)),
                 "/api/live/poll": lambda: state.live.poll(str(body.get("run_id", "")), int(body.get("after", 0) or 0)),
                 "/api/experiment/run": lambda: state.experiment(rerun=True),
             }
@@ -311,9 +387,9 @@ class _ExclusiveServer(ThreadingHTTPServer):
         super().server_bind()
 
 
-def create_server(*, port=8765, db=":memory:", results_dir=None):
+def create_server(*, port=8765, db=":memory:", results_dir=None, competition=False):
     token = secrets.token_urlsafe(24)
-    state = UIState(db, results_dir)
+    state = UIState(db, results_dir, competition)
     server = _ExclusiveServer(("127.0.0.1", port), make_handler(state, token))
     return server, state, token
 
@@ -323,9 +399,11 @@ def main(argv=None):
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--db", default=":memory:", help="SQLite file to keep confirmed policies")
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--competition", action="store_true",
+                        help="open in Competition Mode: guided steps, large type, scripted agents by default")
     args = parser.parse_args(argv)
     try:
-        server, _, _ = create_server(port=args.port, db=args.db)
+        server, _, _ = create_server(port=args.port, db=args.db, competition=args.competition)
     except OSError:
         print(f"port {args.port} 已經被另一個程式使用（可能是另一個 HandoffLock 伺服器還開著）。"
               f"請先關掉它，或改用其他 port，例如：--port {args.port + 1}")
