@@ -19,8 +19,8 @@
   .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0 8px; }
   h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
   .sub { color: var(--ink-2); font-size: 13px; margin: 2px 0 0; }
-  nav { display: flex; gap: 4px; }
-  nav button { border: 0; background: none; padding: 10px 14px; font: inherit; color: var(--ink-2); cursor: pointer;
+  nav { display: flex; gap: 4px; overflow-x: auto; }
+  nav button { border: 0; background: none; padding: 10px 14px; font: inherit; color: var(--ink-2); cursor: pointer; white-space: nowrap;
     border-bottom: 2px solid transparent; }
   nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
   main { padding: 24px 0 64px; }
