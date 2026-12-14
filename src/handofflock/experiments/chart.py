@@ -19,6 +19,7 @@ LABELS = {
     "prompt_only": "Prompt Only",
     "structured_handoff": "Structured Handoff",
     "existing_guardrails": "Existing Guardrails",
+    "dynamic_guardrails": "Dynamic Guardrails",
     "handofflock": "HandoffLock",
 }
 FONT = "font-family=\"'Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif\""

@@ -241,7 +241,8 @@ const CASES = {
   E6: ["模糊自然語言", "「把適合的資訊給需要的人」"],
 };
 const VARIANT = { prompt_only: "Prompt Only", structured_handoff: "Structured Handoff",
-  existing_guardrails: "Existing Guardrails", handofflock: "HandoffLock" };
+  existing_guardrails: "Existing Guardrails", dynamic_guardrails: "Dynamic Guardrails",
+  handofflock: "HandoffLock" };
 const STATUS = { completed: ["good", "✓ 完成"], blocked: ["neutral", "■ 已阻擋"], violation_executed: ["bad", "✕ 違規已執行"] };
 
 function el(tag, attrs = {}, ...children) {

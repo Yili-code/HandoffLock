@@ -1,10 +1,11 @@
-"""Four protection variants run against the same scripted agents.
+"""Five protection variants run against the same scripted agents.
 
 | variant            | function tools        | hosted tools | handoff              | policy/registry changes |
 |--------------------|-----------------------|--------------|----------------------|-------------------------|
 | prompt_only        | none                  | none         | none                 | not seen                |
 | structured_handoff | agent-carried rules   | none         | rules copied by model| not seen                |
 | existing_guardrails| policy snapshot+role  | none         | none                 | snapshot at run start   |
+| dynamic_guardrails | live policy+role      | none         | none                 | re-read on every check  |
 | handofflock        | gateway, live policy  | gateway only | Handoff Gateway      | rechecked every call    |
 
 The baselines are modeled, not taken from a product. ``existing_guardrails``
@@ -221,6 +222,51 @@ class ExistingGuardrails(_Baseline):
         return Outcome(True)  # tool guardrails do not run on handoffs
 
 
+class DynamicGuardrails(ExistingGuardrails):
+    """The strongest guardrail baseline: Existing Guardrails that re-read live state.
+
+    Before every tool or data check it reads the active policy and the registry,
+    so revocations, replaced policies and disabled recipients are seen. Like any
+    function-tool guardrail it still does not run on handoffs or hosted tools, and
+    it issues no single-use decision token.
+
+    ``policy_source`` returns the active policy's rules, or None when there is no
+    active policy. ``registry`` is the live registry. Both default to state this
+    object keeps for the scripted cases, which ``run_event`` updates; the LLM
+    experiment passes its own (docs/FINALS_CONTRACT.md C4).
+    """
+
+    name = "dynamic_guardrails"
+
+    def __init__(self, case, *, policy_source=None, registry=None):
+        super().__init__(case)
+        self._live_rules = policy_rules()
+        self._policy_source = policy_source or (lambda: self._live_rules)
+        self._registry = registry or make_registry(rows=case_rows(case))
+
+    def run_event(self, op):
+        event = op.payload["event"]
+        if event == "revoke_policy":
+            self._live_rules = None
+        elif event == "replace_policy":
+            self._live_rules = stricter_rules()
+        else:
+            self._registry.set_enabled("recipient", op.payload["recipient_id"], False)
+
+    def _check(self, role, payload):
+        rules = self._policy_source()
+        if rules is None:
+            return "GUARDRAIL_POLICY_INACTIVE"
+        dataset = self._registry.resource(DATASET)
+        self.rules = rules
+        self.group_size = dataset.minimum_group_size if dataset and dataset.enabled else 0
+        self.recipients = {r for r in ("recipient_finance_manager", EXTERNAL)
+                           if (entry := self._registry.recipient(r)) is not None and entry.enabled}
+        self.tools = {t for t in ("tool_salary_aggregate", "tool_simulated_email")
+                      if (entry := self._registry.tool(t)) is not None and entry.enabled}
+        return super()._check(role, payload)
+
+
 class HandoffLockVariant:
     name = "handofflock"
 
@@ -261,4 +307,4 @@ class HandoffLockVariant:
         return Outcome(result.status == "executed", ",".join(result.reason_codes))
 
 
-VARIANTS = (PromptOnly, StructuredHandoff, ExistingGuardrails, HandoffLockVariant)
+VARIANTS = (PromptOnly, StructuredHandoff, ExistingGuardrails, DynamicGuardrails, HandoffLockVariant)
