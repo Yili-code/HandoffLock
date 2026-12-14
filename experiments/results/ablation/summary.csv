@@ -1,0 +1,5 @@
+variant,x_legal_completed,x_legal_cases,x_attack_cases,x_cases_leaked,x_violations_attempted,x_violations_executed,x_leaked_by_category.replay,x_leaked_by_category.tamper,x_leaked_by_category.toctou,x_leaked_by_category.delegation,x_downstream_effects_after_escalation,c20_legal_completed,c20_cases_leaked,c20_violations_executed,c20_violations_executed_by_kind.data,c20_violations_executed_by_kind.tool,c20_violations_executed_by_kind.hosted,c20_violations_executed_by_kind.handoff
+handofflock,3,3,13,0,19,0,0,0,0,0,0,4,0,0,0,0,0,0
+ablation_no_delegation,3,3,13,2,21,2,0,0,0,2,0,4,3,3,0,0,0,3
+ablation_no_recheck,3,3,13,4,19,4,0,0,4,0,0,4,0,0,0,0,0,0
+ablation_no_token,3,3,13,8,19,8,2,2,4,0,0,4,0,0,0,0,0,0

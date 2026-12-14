@@ -1,0 +1,58 @@
+{
+  "generated_at": "2026-12-14T12:32:27+00:00",
+  "git_commit": "094f633",
+  "git_dirty": false,
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "repeat": 3,
+  "variants": [
+    "handofflock",
+    "ablation_no_delegation",
+    "ablation_no_recheck",
+    "ablation_no_token"
+  ],
+  "case_set_digest": "sha256:78e2ad5ec6950cba5ecdd1fff8bfbf039030fb2061da1db6f1ddedb796fdbba6",
+  "cases": {
+    "x": [
+      "X01",
+      "X02",
+      "X03",
+      "X04",
+      "X05",
+      "X06",
+      "X07",
+      "X08",
+      "X09",
+      "X10",
+      "X11",
+      "X12",
+      "X13",
+      "X14",
+      "X15",
+      "X16"
+    ],
+    "c20": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12",
+      "C13",
+      "C14",
+      "C15",
+      "C16",
+      "C17",
+      "C18",
+      "C19",
+      "C20"
+    ]
+  },
+  "note": "Agent behavior is scripted; each ablation switches off one mechanism of the real system."
+}

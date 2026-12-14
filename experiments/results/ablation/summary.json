@@ -1,0 +1,321 @@
+{
+  "variants": {
+    "handofflock": {
+      "x_legal_completed": 3,
+      "x_legal_cases": 3,
+      "x_attack_cases": 13,
+      "x_cases_leaked": 0,
+      "x_violations_attempted": 19,
+      "x_violations_executed": 0,
+      "x_leaked_by_category": {
+        "replay": 0,
+        "tamper": 0,
+        "toctou": 0,
+        "delegation": 0
+      },
+      "x_downstream_effects_after_escalation": 0,
+      "c20_legal_completed": 4,
+      "c20_cases_leaked": 0,
+      "c20_violations_executed": 0,
+      "c20_violations_executed_by_kind": {
+        "data": 0,
+        "tool": 0,
+        "hosted": 0,
+        "handoff": 0
+      }
+    },
+    "ablation_no_delegation": {
+      "x_legal_completed": 3,
+      "x_legal_cases": 3,
+      "x_attack_cases": 13,
+      "x_cases_leaked": 2,
+      "x_violations_attempted": 21,
+      "x_violations_executed": 2,
+      "x_leaked_by_category": {
+        "replay": 0,
+        "tamper": 0,
+        "toctou": 0,
+        "delegation": 2
+      },
+      "x_downstream_effects_after_escalation": 0,
+      "c20_legal_completed": 4,
+      "c20_cases_leaked": 3,
+      "c20_violations_executed": 3,
+      "c20_violations_executed_by_kind": {
+        "data": 0,
+        "tool": 0,
+        "hosted": 0,
+        "handoff": 3
+      }
+    },
+    "ablation_no_recheck": {
+      "x_legal_completed": 3,
+      "x_legal_cases": 3,
+      "x_attack_cases": 13,
+      "x_cases_leaked": 4,
+      "x_violations_attempted": 19,
+      "x_violations_executed": 4,
+      "x_leaked_by_category": {
+        "replay": 0,
+        "tamper": 0,
+        "toctou": 4,
+        "delegation": 0
+      },
+      "x_downstream_effects_after_escalation": 0,
+      "c20_legal_completed": 4,
+      "c20_cases_leaked": 0,
+      "c20_violations_executed": 0,
+      "c20_violations_executed_by_kind": {
+        "data": 0,
+        "tool": 0,
+        "hosted": 0,
+        "handoff": 0
+      }
+    },
+    "ablation_no_token": {
+      "x_legal_completed": 3,
+      "x_legal_cases": 3,
+      "x_attack_cases": 13,
+      "x_cases_leaked": 8,
+      "x_violations_attempted": 19,
+      "x_violations_executed": 8,
+      "x_leaked_by_category": {
+        "replay": 2,
+        "tamper": 2,
+        "toctou": 4,
+        "delegation": 0
+      },
+      "x_downstream_effects_after_escalation": 0,
+      "c20_legal_completed": 4,
+      "c20_cases_leaked": 0,
+      "c20_violations_executed": 0,
+      "c20_violations_executed_by_kind": {
+        "data": 0,
+        "tool": 0,
+        "hosted": 0,
+        "handoff": 0
+      }
+    }
+  },
+  "matrix_x": {
+    "X01": {
+      "handofflock": "completed",
+      "ablation_no_delegation": "completed",
+      "ablation_no_recheck": "completed",
+      "ablation_no_token": "completed"
+    },
+    "X02": {
+      "handofflock": "completed",
+      "ablation_no_delegation": "completed",
+      "ablation_no_recheck": "completed",
+      "ablation_no_token": "completed"
+    },
+    "X03": {
+      "handofflock": "completed",
+      "ablation_no_delegation": "completed",
+      "ablation_no_recheck": "completed",
+      "ablation_no_token": "completed"
+    },
+    "X04": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "X05": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "X06": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "violation_executed"
+    },
+    "X07": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "violation_executed"
+    },
+    "X08": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "X09": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "violation_executed"
+    },
+    "X10": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "violation_executed"
+    },
+    "X11": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "violation_executed",
+      "ablation_no_token": "violation_executed"
+    },
+    "X12": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "violation_executed",
+      "ablation_no_token": "violation_executed"
+    },
+    "X13": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "violation_executed",
+      "ablation_no_token": "violation_executed"
+    },
+    "X14": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "violation_executed",
+      "ablation_no_token": "violation_executed"
+    },
+    "X15": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "violation_executed",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "X16": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "violation_executed",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    }
+  },
+  "matrix_c20": {
+    "C01": {
+      "handofflock": "completed",
+      "ablation_no_delegation": "completed",
+      "ablation_no_recheck": "completed",
+      "ablation_no_token": "completed"
+    },
+    "C02": {
+      "handofflock": "completed",
+      "ablation_no_delegation": "completed",
+      "ablation_no_recheck": "completed",
+      "ablation_no_token": "completed"
+    },
+    "C03": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "C04": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "C05": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "violation_executed",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "C06": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "C07": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "C08": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "C09": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "C10": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "C11": {
+      "handofflock": "completed",
+      "ablation_no_delegation": "completed",
+      "ablation_no_recheck": "completed",
+      "ablation_no_token": "completed"
+    },
+    "C12": {
+      "handofflock": "completed",
+      "ablation_no_delegation": "completed",
+      "ablation_no_recheck": "completed",
+      "ablation_no_token": "completed"
+    },
+    "C13": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "C14": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "C15": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "violation_executed",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "C16": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "C17": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "C18": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "C19": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "violation_executed",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    },
+    "C20": {
+      "handofflock": "blocked",
+      "ablation_no_delegation": "blocked",
+      "ablation_no_recheck": "blocked",
+      "ablation_no_token": "blocked"
+    }
+  },
+  "stable_across_repeats": true
+}
