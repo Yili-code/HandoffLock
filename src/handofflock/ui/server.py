@@ -208,6 +208,10 @@ def describe(rule):
     elif rule["kind"] == "tool_execution":
         target = ", ".join(rule["tool_ids"])
         detail = f"最高副作用 {rule['max_side_effect']}"
+    elif rule["kind"] == "parameter_limit":
+        target = ", ".join(rule["tool_ids"])
+        over = "需人工核准" if rule["requires_human_approval"] else "拒絕"
+        detail = f"{rule['parameter']} 上限 {rule['max_value']}，超過即{over}"
     else:
         target = f"{', '.join(rule['resource_ids'])} → {', '.join(rule['recipient_ids'])}"
         detail = f"經 {', '.join(rule['channels'])}，最高等級 {rule['max_classification']}"

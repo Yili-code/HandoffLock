@@ -211,6 +211,7 @@ Token 檢查沿用既有 reason codes，不新增代碼：
 | `SUBJECT_NOT_ALLOWED` | 403 | trusted role 無匹配 grant |
 | `RESOURCE_NOT_ALLOWED` | 403 | resource 或 fields 不允許 |
 | `TOOL_NOT_ALLOWED` | 403 | tool/side effect 不允許 |
+| `PARAMETER_LIMIT_EXCEEDED` | 403 | 整數參數超過 `parameter_limit` 規則的上限 |
 | `RECIPIENT_NOT_ALLOWED` | 403 | transfer 或 recipient permission 不允許 |
 | `DELEGATION_ESCALATION` | 403 | requested child scope 不是 parent 子集合 |
 | `REGISTRY_ENTRY_UNKNOWN` | 403 | resource/tool/recipient 未登錄；fail closed |

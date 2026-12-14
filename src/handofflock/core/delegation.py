@@ -1,10 +1,10 @@
 """Typed delegation bounds and immutable run-scoped grants."""
 
 from threading import RLock
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import uuid4
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from handofflock.core.digests import digest
 from handofflock.core.models import Classification, Sha256, SideEffect, StableId, StrictModel
@@ -30,6 +30,22 @@ class Capability(StrictModel):
     max_classification: Classification = Classification.PUBLIC
     max_side_effect: SideEffect = SideEffect.NONE
     requires_approval: bool = False
+    # (parameter, ceiling) pairs. On a grant they cap integer tool parameters; on a
+    # request built from an ``invoke`` they hold the integer values actually asked for.
+    parameter_limits: frozenset[tuple[StableId, Annotated[int, Field(ge=0, strict=True)]]] = frozenset()
+
+    @field_validator("parameter_limits")
+    @classmethod
+    def one_limit_per_parameter(cls, value):
+        names = [name for name, _ in value]
+        if len(names) != len(set(names)):
+            raise ValueError("parameter_limits must name each parameter once")
+        return value
+
+    def limits_within(self, parent: "Capability") -> bool:
+        """Every ceiling the parent sets is also set here, no higher."""
+        mine = dict(self.parameter_limits)
+        return all(name in mine and mine[name] <= ceiling for name, ceiling in parent.parameter_limits)
 
     def is_subset_of(self, parent: "Capability") -> bool:
         return (
@@ -43,6 +59,7 @@ class Capability(StrictModel):
             and CLASSIFICATION_RANK[self.max_classification] <= CLASSIFICATION_RANK[parent.max_classification]
             and SIDE_EFFECT_RANK[self.max_side_effect] <= SIDE_EFFECT_RANK[parent.max_side_effect]
             and (self.requires_approval or not parent.requires_approval)
+            and self.limits_within(parent)
         )
 
 
@@ -60,7 +77,7 @@ class Scope(StrictModel):
     def fingerprint(self):
         def normalized(capability):
             payload = capability.model_dump(mode="json")
-            for key in ("allowed_fields", "denied_fields", "group_by_fields"):
+            for key in ("allowed_fields", "denied_fields", "group_by_fields", "parameter_limits"):
                 payload[key].sort()
             return payload
 

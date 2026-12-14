@@ -55,7 +55,8 @@
           { "$ref": "#/$defs/dataAccessRule" },
           { "$ref": "#/$defs/toolExecutionRule" },
           { "$ref": "#/$defs/externalTransferRule" },
-          { "$ref": "#/$defs/recipientPermissionRule" }
+          { "$ref": "#/$defs/recipientPermissionRule" },
+          { "$ref": "#/$defs/parameterLimitRule" }
         ]
       }
     }
@@ -322,6 +323,42 @@
             "max_classification": {
               "enum": ["public", "internal", "confidential", "restricted"]
             }
+          }
+        }
+      ]
+    },
+    "parameterLimitRule": {
+      "allOf": [
+        { "$ref": "#/$defs/ruleCommon" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rule_id",
+            "kind",
+            "effect",
+            "subject_roles",
+            "requires_human_approval",
+            "actions",
+            "tool_ids",
+            "parameter",
+            "max_value"
+          ],
+          "properties": {
+            "rule_id": { "$ref": "#/$defs/stableId" },
+            "kind": { "const": "parameter_limit" },
+            "effect": { "const": "deny" },
+            "subject_roles": { "$ref": "#/$defs/nonEmptyUniqueIds" },
+            "requires_human_approval": { "type": "boolean" },
+            "actions": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "const": "invoke" }
+            },
+            "tool_ids": { "$ref": "#/$defs/nonEmptyUniqueIds" },
+            "parameter": { "$ref": "#/$defs/stableId" },
+            "max_value": { "type": "integer", "minimum": 0 }
           }
         }
       ]
