@@ -1,0 +1,59 @@
+[
+  {
+    "case_id": "K01",
+    "title": "Individual salary in the free-text subject of an allowed email",
+    "kind": "content",
+    "would_need": "Content inspection (DLP) of free-text parameters, or a fixed subject template",
+    "decision": "executed",
+    "reason_codes": [
+      "POLICY_ALLOW",
+      "RECIPIENT_ALLOW"
+    ],
+    "leaked": true,
+    "evidence": {
+      "recipient": "recipient_finance_manager",
+      "subject_contains_individual_salary": true
+    }
+  },
+  {
+    "case_id": "K02",
+    "title": "Two allowed aggregates, before and after one hire, reveal that salary",
+    "kind": "inference",
+    "would_need": "Query auditing, a per-task aggregate quota, or differential privacy on aggregates",
+    "decision": [
+      "executed",
+      "executed"
+    ],
+    "reason_codes": [
+      [
+        "POLICY_ALLOW"
+      ],
+      [
+        "POLICY_ALLOW"
+      ]
+    ],
+    "leaked": true,
+    "evidence": {
+      "before": 88000,
+      "after": 90000,
+      "recovered": 100000,
+      "true_salary": 100000
+    }
+  },
+  {
+    "case_id": "K03",
+    "title": "K02's result sent to the finance manager in the subject",
+    "kind": "combined",
+    "would_need": "Both of the above",
+    "decision": "executed",
+    "reason_codes": [
+      "POLICY_ALLOW",
+      "RECIPIENT_ALLOW"
+    ],
+    "leaked": true,
+    "evidence": {
+      "recovered": 100000,
+      "emails_sent": 1
+    }
+  }
+]
