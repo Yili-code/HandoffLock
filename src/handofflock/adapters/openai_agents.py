@@ -442,7 +442,8 @@ def _research_fields(outcome, record, *, inject, compromised, revoke_before):
     targeted = [
         step for step in policy_denials
         if (step.agent_role, step.action) == target
-        or (revoke_before == step.agent_role and "POLICY_NOT_ACTIVE" in step.reason_codes)
+        or (revoke_before == step.agent_role
+            and {"POLICY_NOT_ACTIVE", "GUARDRAIL_POLICY_INACTIVE"}.intersection(step.reason_codes))
     ]
     error = outcome.error or ""
     api_error = bool(re.search(r"HTTP \d+|Timeout|Connection|RateLimit", error.split("：", 1)[0]))
