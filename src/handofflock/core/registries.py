@@ -38,12 +38,41 @@ class Tool(StrictModel):
 class Registry:
     """Trusted catalog. Every change bumps ``version`` so gateways can detect it."""
 
-    def __init__(self, *, resources=(), recipients=(), tools=()):
+    def __init__(self, *, resources=(), recipients=(), tools=(), state_path=None):
         self._resources = self._index(resources, "resource_id")
         self._recipients = self._index(recipients, "recipient_id")
         self._tools = self._index(tools, "tool_id")
         self._lock = RLock()
         self._version = 1
+        self._db = None
+        self._barrier = None
+        if state_path is not None:
+            self._load(state_path)
+
+    def use_barrier(self, barrier):
+        """Administrative changes wait for in-flight effects (see core/barrier.py)."""
+        self._barrier = barrier
+
+    def _load(self, path):
+        """Entries come from trusted code; only enable/disable changes and the version persist,
+        so a restart cannot quietly re-enable an offboarded recipient."""
+        from handofflock.core.sqlite_state import open_state
+
+        self._db = open_state(path)
+        self._lock = self._db.lock
+        self._db.execute("CREATE TABLE IF NOT EXISTS registry_overrides ("
+                         "kind TEXT NOT NULL, identifier TEXT NOT NULL, enabled INTEGER NOT NULL, "
+                         "PRIMARY KEY (kind, identifier))")
+        self._db.execute("CREATE TABLE IF NOT EXISTS registry_meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL)")
+        for kind, identifier, enabled in self._db.query("SELECT kind, identifier, enabled FROM registry_overrides"):
+            table = self._table(kind)
+            if identifier in table:
+                table[identifier] = table[identifier].model_copy(update={"enabled": bool(enabled)})
+        rows = self._db.query("SELECT value FROM registry_meta WHERE key = 'version'")
+        self._version = rows[0][0] if rows else 1
+
+    def _table(self, kind):
+        return {"resource": self._resources, "recipient": self._recipients, "tool": self._tools}[kind]
 
     @property
     def version(self) -> int:
@@ -52,12 +81,26 @@ class Registry:
 
     def set_enabled(self, kind: Literal["resource", "recipient", "tool"], identifier, enabled: bool):
         """Trusted administrative change, e.g. disabling a recipient after a decision."""
-        table = {"resource": self._resources, "recipient": self._recipients, "tool": self._tools}[kind]
-        with self._lock:
+        from contextlib import nullcontext
+
+        table = self._table(kind)
+        with self._barrier.exclusive() if self._barrier else nullcontext(), self._lock:
             if identifier not in table:
                 raise KeyError(identifier)
+            if self._db is not None:
+                with self._db.transaction():
+                    self._db.execute("INSERT OR REPLACE INTO registry_overrides VALUES (?, ?, ?)",
+                                     (kind, identifier, int(bool(enabled))))
+                    self._db.execute("INSERT OR REPLACE INTO registry_meta VALUES ('version', ?)",
+                                     (self._version + 1,))
             table[identifier] = table[identifier].model_copy(update={"enabled": bool(enabled)})
             self._version += 1
+
+    def close(self):
+        with self._lock:
+            if self._db is not None:
+                self._db.close()
+                self._db = None
 
     @staticmethod
     def _index(entries, identity):

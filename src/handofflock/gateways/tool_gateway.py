@@ -31,6 +31,10 @@ class ToolGateway:
         self._clock = clock
         self._ttl = token_ttl
 
+    @property
+    def issuer(self):
+        return self._issuer
+
     # ---- phase 1: decision -------------------------------------------------
     def authorize(self, intent, *, context):
         """Return ``(result, token)``. Only an ``allow`` yields a token."""

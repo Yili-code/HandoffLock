@@ -46,11 +46,64 @@ class DecisionToken:
         return f"DecisionToken(decision_id={self.claims.decision_id!r})"
 
 
+class MemoryNonces:
+    """Spent nonces kept for the life of the process."""
+
+    def __init__(self):
+        self._spent: set[str] = set()
+
+    def spent(self, nonce: str) -> bool:
+        return nonce in self._spent
+
+    def spend(self, nonce: str, *, before_commit=None) -> bool:
+        """Mark ``nonce`` spent; False if it already was. ``before_commit`` runs first."""
+        if nonce in self._spent:
+            return False
+        if before_commit is not None:
+            before_commit()
+        self._spent.add(nonce)
+        return True
+
+
+class SqliteNonces:
+    """Spent nonces in SQLite: survive a restart and are shared by every process
+    that opens the same file. The primary key makes a second spend impossible."""
+
+    def __init__(self, path):
+        from handofflock.core.sqlite_state import open_state
+
+        self._db = open_state(path)
+        self.lock = self._db.lock
+        self._db.execute("CREATE TABLE IF NOT EXISTS spent_nonces (nonce TEXT PRIMARY KEY)")
+
+    def spent(self, nonce: str) -> bool:
+        return bool(self._db.query("SELECT 1 FROM spent_nonces WHERE nonce = ?", (nonce,)))
+
+    def spend(self, nonce: str, *, before_commit=None) -> bool:
+        import sqlite3
+
+        try:
+            with self._db.transaction():
+                self._db.execute("INSERT INTO spent_nonces (nonce) VALUES (?)", (nonce,))
+                if before_commit is not None:
+                    before_commit()
+        except sqlite3.IntegrityError:
+            return False
+        return True
+
+    def close(self):
+        self._db.close()
+
+
 class TokenIssuer:
-    def __init__(self, *, key: bytes | None = None):
+    def __init__(self, *, key: bytes | None = None, nonces=None):
         self._key = key or secrets.token_bytes(32)
-        self._consumed: set[str] = set()
-        self._lock = RLock()
+        self._nonces = nonces or MemoryNonces()
+        self._lock = getattr(self._nonces, "lock", None) or RLock()
+
+    @property
+    def nonces(self):
+        return self._nonces
 
     def _sign(self, claims: DecisionClaims) -> str:
         body = json.dumps(asdict(claims), sort_keys=True, separators=(",", ":")).encode()
@@ -81,16 +134,14 @@ class TokenIssuer:
         if not hmac.compare_digest(claims.request_digest, request_digest):
             raise TokenRejected("REQUEST_DIGEST_MISMATCH")
         with self._lock:
-            if claims.nonce in self._consumed:
+            if self._nonces.spent(claims.nonce):
                 # A spent single-use decision behaves like an expired one.
                 raise TokenRejected("DECISION_EXPIRED")
         return claims
 
     def consume(self, claims: DecisionClaims, *, before_consume=None) -> None:
-        """Atomically mark the nonce used; ``before_consume`` runs inside the lock."""
+        """Atomically mark the nonce used; ``before_consume`` runs inside the same step,
+        and if it raises the nonce stays unspent."""
         with self._lock:
-            if claims.nonce in self._consumed:
+            if not self._nonces.spend(claims.nonce, before_commit=before_consume):
                 raise TokenRejected("DECISION_EXPIRED")
-            if before_consume is not None:
-                before_consume()
-            self._consumed.add(claims.nonce)

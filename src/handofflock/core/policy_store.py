@@ -66,6 +66,14 @@ class PolicyStore:
             (policy_id, version),
         )
 
+    def latest(self, policy_id):
+        """Highest version of ``policy_id`` in any state, or None."""
+        row = self._read(
+            "SELECT document, revision FROM policies WHERE policy_id = ? ORDER BY version DESC LIMIT 1",
+            (policy_id,),
+        )
+        return row[0] if row else None
+
     def active(self, task_id):
         row = self._read(
             "SELECT document, revision FROM policies WHERE task_id = ? AND state = 'active'",

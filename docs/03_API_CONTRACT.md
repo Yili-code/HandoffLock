@@ -225,3 +225,21 @@ Token 檢查沿用既有 reason codes，不新增代碼：
 每個 decision 至少記錄：event ID、time、run/task、trusted subject role、policy ref/hash、scope hash、normalized action/resource/tool/recipient IDs、decision、reason codes、request digest、effect status。
 
 MUST NOT 記錄：raw salary rows、完整 report body、API keys、auth tokens、confirmation nonce、tool credentials。Audit read endpoint 僅 human auditor role 可存取。
+
+### 7.1 雜湊鏈與持久化
+
+每筆事件以 `hash = SHA-256(前一筆 hash + "\n" + 事件 JSON)` 串接，第一筆的前一筆是 `sha256:000…0`（`core/audit.py`）。`AuditLog.verify()` 從頭重算；任何一筆被改、被刪或順序被換，從那一筆起就對不上。
+
+`build_demo(state_dir=...)` 會把以下狀態存進 `state_dir/handofflock.sqlite`，重啟後接續（`None` 時全部在記憶體，行為與先前相同）：
+
+| 狀態 | 表 | 重啟後 |
+|---|---|---|
+| Policy 文件與狀態 | `policies` | 沿用 active 版本；已撤銷的維持撤銷，不會自動重新啟用 |
+| Audit 事件 | `audit_events` | 鏈頭接續；開啟時先驗證，鏈已被竄改就拒絕啟動 |
+| 已用過的 token nonce | `spent_nonces` | 重啟前發出的 token 不能再用一次 |
+| Delegation scope | `delegation_scopes` | 只新增不修改；重啟前的 child context 仍可解析 |
+| Registry 啟用/停用 | `registry_overrides` | 停用的收件者重啟後仍停用 |
+
+同一個程序內各元件共用一條連線與一把鎖；巢狀寫入（child scope 與它的 audit 事件、nonce 與 `effect_intent` 事件）在同一個交易內，一起成功或一起失敗。不同程序各自連線，以 `BEGIN IMMEDIATE` 排隊；另一個程序寫入 audit 後，本程序再寫入會因鏈頭不符而失敗（fail closed）。
+
+雜湊鏈能讓竄改「被發現」，但能直接改 SQLite 檔的人也能整條重算；要防這點需把鏈頭定期寫到外部（例如簽章或另一個系統），目前未做，列為已知限制。

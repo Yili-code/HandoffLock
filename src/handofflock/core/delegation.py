@@ -106,24 +106,81 @@ def covers_operation(bound: Capability, request: Capability) -> bool:
     )
 
 
+class MemoryScopes:
+    def __init__(self):
+        self._items: dict[str, Scope] = {}
+
+    def get(self, scope_id):
+        return self._items.get(scope_id)
+
+    def add(self, scope, before_commit=None):
+        if scope.scope_id in self._items:
+            raise ValueError("Scope ID already exists")
+        if before_commit is not None:
+            before_commit()
+        self._items[scope.scope_id] = scope
+
+    def all(self):
+        return tuple(self._items.values())
+
+
+class SqliteScopes:
+    """Scopes survive a restart, so a child context issued before it stays valid
+    (and an unknown one stays unknown). Rows are only ever inserted."""
+
+    def __init__(self, path):
+        from handofflock.core.sqlite_state import open_state
+
+        self._db = open_state(path)
+        self.lock = self._db.lock
+        self._db.execute("CREATE TABLE IF NOT EXISTS delegation_scopes (scope_id TEXT PRIMARY KEY, body TEXT NOT NULL)")
+
+    def get(self, scope_id):
+        rows = self._db.query("SELECT body FROM delegation_scopes WHERE scope_id = ?", (scope_id,))
+        return Scope.model_validate_json(rows[0][0]) if rows else None
+
+    def add(self, scope, before_commit=None):
+        import sqlite3
+
+        try:
+            with self._db.transaction():
+                self._db.execute("INSERT INTO delegation_scopes (scope_id, body) VALUES (?, ?)",
+                                 (scope.scope_id, scope.model_dump_json()))
+                if before_commit is not None:
+                    before_commit()
+        except sqlite3.IntegrityError as error:
+            raise ValueError("Scope ID already exists") from error
+
+    def all(self):
+        return tuple(Scope.model_validate_json(body)
+                     for (body,) in self._db.query("SELECT body FROM delegation_scopes ORDER BY rowid"))
+
+    def close(self):
+        self._db.close()
+
+
 class Delegation:
-    def __init__(self, *, capabilities, role_grants, id_factory=lambda: uuid4().hex):
+    def __init__(self, *, capabilities, role_grants, id_factory=lambda: uuid4().hex, scopes=None):
         self._capabilities = dict(capabilities)
         self._role_grants = {role: tuple(grants) for role, grants in role_grants.items()}
-        self._scopes = {}
-        self._lock = RLock()
+        self._scopes = scopes or MemoryScopes()
+        self._lock = getattr(self._scopes, "lock", None) or RLock()
         self._id_factory = id_factory
 
     def register_root(self, scope: Scope) -> None:
         self._save(scope)
 
+    def has_scope(self, scope_id) -> bool:
+        with self._lock:
+            return self._scopes.get(scope_id) is not None
+
+    def scopes(self) -> tuple[Scope, ...]:
+        with self._lock:
+            return self._scopes.all()
+
     def _save(self, scope, before_save=None):
         with self._lock:
-            if scope.scope_id in self._scopes:
-                raise ValueError("Scope ID already exists")
-            if before_save is not None:
-                before_save()
-            self._scopes[scope.scope_id] = scope
+            self._scopes.add(scope, before_save)
 
     def knows_role(self, role):
         return role in self._role_grants

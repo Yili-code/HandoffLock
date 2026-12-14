@@ -6,12 +6,13 @@ Everything returned here is trusted application state. Agents only receive an
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from uuid import uuid4
 
 from pydantic import Field
 
 from handofflock.core.audit import AuditLog
-from handofflock.core.delegation import Capability, Delegation, Scope
+from handofflock.core.delegation import Capability, Delegation, Scope, SqliteScopes
 from handofflock.core.evaluator import DataParameters, PolicyEngine
 from handofflock.core.models import PrincipalRef, StrictModel, TrustedExecutionContext
 from handofflock.core.policy_store import PolicyStore
@@ -26,6 +27,7 @@ from handofflock.gateways.artifacts import ArtifactStore
 from handofflock.gateways.data_gateway import DataGateway
 from handofflock.gateways.entry import ProtectedEntry
 from handofflock.gateways.handoff_gateway import HandoffGateway
+from handofflock.gateways.tokens import SqliteNonces, TokenIssuer
 from handofflock.gateways.tool_gateway import ToolGateway
 
 
@@ -82,8 +84,10 @@ ROOT_GRANTS = ROLE_GRANTS["analysis_agent"]
 ROOT_DENIES = frozenset({RAW_READ})
 
 
-def make_registry(*, small_group=False, rows=None):
-    """``rows`` sets the trusted smallest-department fact from the stored data."""
+def make_registry(*, small_group=False, rows=None, state_path=None):
+    """``rows`` sets the trusted smallest-department fact from the stored data.
+
+    ``state_path`` persists enable/disable changes (``build_demo(state_dir=...)``)."""
     if rows is None:
         rows = SMALL_GROUP_ROWS if small_group else DATASETS["basic"].rows
     return Registry(
@@ -107,6 +111,7 @@ def make_registry(*, small_group=False, rows=None):
             Tool(tool_id=AGGREGATE_TOOL, actions={"aggregate"}, side_effect="read", parameters=DataParameters),
             Tool(tool_id=EMAIL_TOOL, actions={"send_report"}, side_effect="external", parameters=EmailParameters),
         ],
+        state_path=state_path,
     )
 
 
@@ -165,6 +170,13 @@ class DemoSystem:
     def handler_calls(self):
         return self.handlers.counter.total() + self.sender.call_count
 
+    def close(self):
+        """Release persistent state files (no-op for the in-memory demo)."""
+        for part in (self.store, self.registry, self.audit, self.delegation._scopes, self.tool_gateway.issuer.nonces):
+            close = getattr(part, "close", None)
+            if close is not None:
+                close()
+
 
 def activate_policy(store, *, text=SAMPLE_REQUEST, rules=None, approver=HUMAN):
     """Extract (or take already-confirmed rules) -> draft -> submit -> review -> confirm the hash."""
@@ -182,21 +194,33 @@ def activate_policy(store, *, text=SAMPLE_REQUEST, rules=None, approver=HUMAN):
     )
 
 
-def build_demo(*, small_group=False, clock=None, run_id=None, rules=None, dataset="basic") -> DemoSystem:
+def build_demo(*, small_group=False, clock=None, run_id=None, rules=None, dataset="basic",
+               state_dir=None) -> DemoSystem:
     """``rules`` lets the web UI run scenarios against the policy a human confirmed there.
 
     ``dataset`` picks one of ``synthetic_salary.DATASETS``; ``small_group`` replaces it
     with the four-person-department rows used by the small-group case.
+
+    ``state_dir`` keeps policies, the hash-chained audit log, spent token nonces,
+    delegation scopes and registry changes in ``state_dir/handofflock.sqlite``.
+    Building again on the same directory resumes: the active policy is reused and
+    a known ``run_id`` keeps its root scope. ``None`` keeps everything in memory.
     """
     if dataset not in DATASETS:
         raise ValueError(f"unknown dataset: {dataset}")
     rows = SMALL_GROUP_ROWS if small_group else DATASETS[dataset].rows
     clock = clock or MutableClock()
-    store = PolicyStore(clock=clock)
-    policy = activate_policy(store, rules=rules)
-    registry = make_registry(rows=rows)
-    audit = AuditLog()
-    delegation = Delegation(capabilities=CAPABILITIES, role_grants=ROLE_GRANTS)
+    state = None if state_dir is None else str(Path(state_dir) / "handofflock.sqlite")
+    if state is not None:
+        Path(state_dir).mkdir(parents=True, exist_ok=True)
+    store = PolicyStore(state or ":memory:", clock=clock)
+    # Resuming never re-activates anything: a policy revoked before a restart stays revoked.
+    resumed = (store.active(TASK) or store.latest(POLICY)) if state is not None and rules is None else None
+    policy = resumed or activate_policy(store, rules=rules)
+    registry = make_registry(rows=rows, state_path=state)
+    audit = AuditLog(state)
+    delegation = Delegation(capabilities=CAPABILITIES, role_grants=ROLE_GRANTS,
+                            scopes=SqliteScopes(state) if state else None)
     artifacts = ArtifactStore()
     counter = CallCounter()
     handlers = SalaryHandlers(
@@ -212,7 +236,9 @@ def build_demo(*, small_group=False, clock=None, run_id=None, rules=None, datase
         ("resolve_artifact", AGGREGATE): handlers.resolver(AGGREGATE),
         ("resolve_artifact", REPORT): handlers.resolver(REPORT),
     })
-    tool_gateway = ToolGateway(engine=engine, clock=clock, handlers={EMAIL_TOOL: email_handler(sender, key)})
+    issuer = TokenIssuer(nonces=SqliteNonces(state) if state else None)
+    tool_gateway = ToolGateway(engine=engine, clock=clock, issuer=issuer,
+                               handlers={EMAIL_TOOL: email_handler(sender, key)})
     del key  # only the gateway binding keeps the sender key
     system = DemoSystem(
         store=store, registry=registry, engine=engine, delegation=delegation, artifacts=artifacts,
@@ -222,6 +248,8 @@ def build_demo(*, small_group=False, clock=None, run_id=None, rules=None, datase
         policy=policy, run_id=run_id or f"run_{uuid4().hex[:12]}", clock=clock,
     )
     root = system.root_context()
+    if delegation.has_scope(root.delegation_scope_id):
+        return system  # resumed run: the root scope was persisted earlier
     delegation.register_root(Scope(
         scope_id=root.delegation_scope_id, run_id=root.run_id, task_id=TASK, role="analysis_agent",
         policy_id=policy.policy_id, policy_version=policy.version, policy_hash=policy.policy_hash,

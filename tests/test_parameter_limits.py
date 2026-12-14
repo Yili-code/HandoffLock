@@ -284,5 +284,5 @@ def test_salary_demo_requests_carry_no_parameter_values():
         "parameters": {"fields": ["department", "salary"], "group_by": ["department"]},
     })
     assert result.status == "executed"
-    scopes = system.delegation._scopes.values()
+    scopes = system.delegation.scopes()
     assert all(not capability.parameter_limits for scope in scopes for capability in scope.grants)
