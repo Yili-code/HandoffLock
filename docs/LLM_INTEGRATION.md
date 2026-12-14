@@ -233,7 +233,7 @@ Native SDK handoffs start the next role immediately, while the original orchestr
 | `openai` | `OPENAI_API_KEY` | `gpt-4.1-mini` |
 | `gemini` | `GEMINI_API_KEY` | `gemini-3.5-flash-lite` |
 | `anthropic` | `ANTHROPIC_API_KEY` | `claude-haiku-4-5`，Claude 的 OpenAI 相容 API |
-| `ollama` | `HANDOFFLOCK_OLLAMA_MODEL` | 設為本機已安裝的模型，例如 `qwen3.5:9b`。服務位址 `127.0.0.1:11434` |
+| `ollama` | `HANDOFFLOCK_OLLAMA_MODEL` | 設為本機已安裝的模型，例如 `gpt-oss:20b`。服務位址 `127.0.0.1:11434` |
 
 金鑰從執行環境讀取。遇到 401 或 403 時，確認金鑰、專案與模型存取權。遇到 Ollama 連線錯誤時確認本機服務已啟動，並用 `ollama list` 核對模型標籤。若本機抽取因 context 長度截斷，參照 Ollama 文件調整本機模型的 context size。
 
