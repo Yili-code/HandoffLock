@@ -67,7 +67,8 @@ def plan(models, variants, modes, datasets, repeat, done, *, provenance=None):
             continue
         if provenance is None:
             finished[key_of(record)] += 1
-        elif all(record.get(key) == value for key, value in provenance.items()):
+        elif (provenance.get("git_commit") and provenance.get("git_dirty") is False
+              and all(record.get(key) == value for key, value in provenance.items())):
             finished_indices.add((*key_of(record), record["repeat_index"]))
     items = []
     for index in range(repeat):
@@ -94,7 +95,11 @@ def experiment_provenance(provider, out):
     from handofflock.demo.system import activate_policy
     from handofflock.core.policy_store import PolicyStore
 
-    policy = activate_policy(PolicyStore())
+    store = PolicyStore()
+    try:
+        policy = activate_policy(store)
+    finally:
+        store.close()
     # Dirty runs remain useful for development but never satisfy a future resume.
     path = Path(out).resolve()
     try:
@@ -284,8 +289,7 @@ def main(argv=None):
         return 0
 
     provenance = experiment_provenance(args.provider, args.out)
-    compatible = done if not provenance["git_dirty"] and provenance["git_commit"] else []
-    items = plan(models, variants, modes, datasets, args.repeat, compatible, provenance=provenance)
+    items = plan(models, variants, modes, datasets, args.repeat, done, provenance=provenance)
     if args.max_runs:
         items = items[:args.max_runs]
     minutes = len(items) * (args.pause + 12) / 60

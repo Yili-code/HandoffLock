@@ -23,6 +23,9 @@ def test_resume_requires_matching_provenance_and_repeat_index():
     ]
     remaining = plan(["m"], ["handofflock"], ["forge"], ["basic"], 3, recorded, provenance=config)
     assert [item[0] for item in remaining] == [0, 1]
+    dirty = config | {"git_dirty": True}
+    remaining = plan(["m"], ["handofflock"], ["forge"], ["basic"], 1, [row(git_dirty=True)], provenance=dirty)
+    assert [item[0] for item in remaining] == [0]
 
 
 def test_metrics_keep_api_failure_refusal_and_format_error_separate():
