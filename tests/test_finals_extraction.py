@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from handofflock import extraction
 from handofflock.extraction import extract_policy_llm
 
 
@@ -58,6 +59,7 @@ def test_client_request_and_rule_validation(monkeypatch, provider, setting, valu
         def create(self, **kwargs):
             assert kwargs["model"] == "model-override"
             assert kwargs["response_format"]["json_schema"]["strict"] is True
+            assert kwargs.get("reasoning_effort") == ("none" if provider == "ollama" else None)
             assert json.loads(kwargs["messages"][1]["content"])["source_text"] == "需人工核准"
             return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason="stop")])
 
@@ -74,3 +76,21 @@ def test_unconfigured_provider_fails_closed(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     result = extract_policy_llm("Read salary", catalog=catalog("salary"), provider="openai")
     assert not result.rules and result.warnings[1:] == ("LLM_ERROR",)
+
+
+def test_refund_cap_uses_the_released_schema_and_tool_parameter(monkeypatch):
+    cap = {
+        "rule_id": "cap_refund_amount", "kind": "parameter_limit", "effect": "deny",
+        "subject_roles": ["refund_agent"], "requires_human_approval": False,
+        "actions": ["invoke"], "tool_ids": ["tool_refund"], "parameter": "amount", "max_value": 3000,
+    }
+    proposed = [
+        cap,
+        cap | {"rule_id": "unknown_parameter", "parameter": "adjusted_amount"},
+        cap | {"rule_id": "not_an_integer", "max_value": True},
+    ]
+    draft = extraction._Draft(rules=[json.dumps(rule) for rule in proposed], warnings=[])
+    monkeypatch.setattr(extraction, "_request_draft", lambda *args: draft)
+    result = extract_policy_llm("退款單筆最多 3,000 元", catalog=catalog("refund"), provider="openai")
+    assert result.rules == (cap,)
+    assert set(result.warnings[1:]) == {"UNKNOWN_ID", "LLM_RULE_INVALID"}

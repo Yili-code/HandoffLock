@@ -6,6 +6,7 @@ import argparse
 import itertools
 import json
 import subprocess
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -97,10 +98,12 @@ def load_cases():
 def evaluate_case(case, catalog, *, provider, model, commit, dirty):
     record = dict(case, provider=provider, model=model, git_commit=commit, git_dirty=dirty,
                   time=datetime.now(timezone.utc).isoformat(), api_error=False, schema_valid=0, candidates=0)
+    started = time.perf_counter()
     try:
         draft = _request_draft(case["text"], catalog, provider, model, 60.0)
     except Exception:
-        return record | {"api_error": True, "rules": [], "warnings": ["LLM_ERROR"]}
+        return record | {"api_error": True, "rules": [], "warnings": ["LLM_ERROR"],
+                         "duration_s": time.perf_counter() - started}
     record["candidates"] = len(draft.rules)
     for candidate in draft.rules:
         try:
@@ -109,7 +112,8 @@ def evaluate_case(case, catalog, *, provider, model, commit, dirty):
             continue
         record["schema_valid"] += 1
     extracted = _validate_draft(draft, catalog)
-    return record | {"rules": extracted.rules, "warnings": extracted.warnings}
+    return record | {"rules": extracted.rules, "warnings": extracted.warnings,
+                     "duration_s": time.perf_counter() - started}
 
 
 def main():
@@ -117,6 +121,7 @@ def main():
     parser.add_argument("--provider", choices=PROVIDERS)
     parser.add_argument("--model")
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--case", action="append", help="evaluate only this fixture ID; repeat to select multiple")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     cases, catalogs, pending = load_cases()
@@ -128,7 +133,11 @@ def main():
     model = args.model or configured_model(args.provider)
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip())
-    selected = [case for case in cases if case["id"] not in pending][:args.limit]
+    available = {case["id"] for case in cases} - pending
+    requested = set(args.case or ())
+    if requested - available:
+        parser.error(f"unknown or schema-blocked case IDs: {', '.join(sorted(requested - available))}")
+    selected = [case for case in cases if case["id"] in (requested or available)][:args.limit]
     records = []
     with args.output.open("x", encoding="utf-8") as output:
         for case in selected:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
@@ -38,12 +38,13 @@ def _request_draft(text: str, catalog: dict, provider: str, model: str | None, t
     from openai import OpenAI
 
     key, base_url = client_settings(provider)
+    provider_options: dict[str, Any] = {"reasoning_effort": "none"} if provider == "ollama" else {}
     with OpenAI(api_key=key, base_url=base_url, timeout=timeout_s, max_retries=0) as client:
         completion = client.chat.completions.create(
             model=configured_model(provider) if model is None else model,
             messages=[
                 {"role": "system", "content": _INSTRUCTIONS + "\nRule schema:\n" + json.dumps(
-                    _RULE.json_schema(), ensure_ascii=False
+                    _RULE.json_schema(), ensure_ascii=False, separators=(",", ":")
                 )},
                 {"role": "user", "content": json.dumps(
                     {"catalog": catalog, "source_text": text}, ensure_ascii=False
@@ -53,6 +54,7 @@ def _request_draft(text: str, catalog: dict, provider: str, model: str | None, t
                 "type": "json_schema",
                 "json_schema": {"name": "policy_draft", "strict": True, "schema": _Draft.model_json_schema()},
             },
+            **provider_options,
         )
         choice = completion.choices[0]
         if choice.finish_reason != "stop" or choice.message.refusal or choice.message.content is None:
