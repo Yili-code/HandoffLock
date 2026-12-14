@@ -196,7 +196,7 @@ def activate_policy(store, *, text=SAMPLE_REQUEST, rules=None, approver=HUMAN):
 
 
 def build_demo(*, small_group=False, clock=None, run_id=None, rules=None, dataset="basic",
-               state_dir=None) -> DemoSystem:
+               state_dir=None, transport="inprocess") -> DemoSystem:
     """``rules`` lets the web UI run scenarios against the policy a human confirmed there.
 
     ``dataset`` picks one of ``synthetic_salary.DATASETS``; ``small_group`` replaces it
@@ -206,7 +206,20 @@ def build_demo(*, small_group=False, clock=None, run_id=None, rules=None, datase
     delegation scopes and registry changes in ``state_dir/handofflock.sqlite``.
     Building again on the same directory resumes: the active policy is reused and
     a known ``run_id`` keeps its root scope. ``None`` keeps everything in memory.
+
+    ``transport="http"`` starts the gateways, handlers and keys in a separate
+    process (``gateways/service.py``) and returns a ``RemoteSystem`` with the same
+    surface; this process then holds only opaque handles. Call ``close()`` when done.
     """
+    if transport == "http":
+        if clock is not None:
+            raise ValueError("a clock cannot be shared with the gateway process")
+        from handofflock.gateways.remote import start_service
+
+        return start_service(state_dir=state_dir, run_id=run_id, dataset=dataset,
+                             small_group=small_group, rules=rules)
+    if transport != "inprocess":
+        raise ValueError(f"unknown transport: {transport}")
     if dataset not in DATASETS:
         raise ValueError(f"unknown dataset: {dataset}")
     rows = SMALL_GROUP_ROWS if small_group else DATASETS[dataset].rows

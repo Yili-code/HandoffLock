@@ -243,3 +243,23 @@ MUST NOT 記錄：raw salary rows、完整 report body、API keys、auth tokens�
 同一個程序內各元件共用一條連線與一把鎖；巢狀寫入（child scope 與它的 audit 事件、nonce 與 `effect_intent` 事件）在同一個交易內，一起成功或一起失敗。不同程序各自連線，以 `BEGIN IMMEDIATE` 排隊；另一個程序寫入 audit 後，本程序再寫入會因鏈頭不符而失敗（fail closed）。
 
 雜湊鏈能讓竄改「被發現」，但能直接改 SQLite 檔的人也能整條重算；要防這點需把鏈頭定期寫到外部（例如簽章或另一個系統），目前未做，列為已知限制。
+
+## 8. Gateway 獨立程序（`transport="http"`）
+
+`build_demo(transport="http")` 會在子程序啟動 `python -m handofflock.gateways.service`，回傳介面與 `DemoSystem` 相同的 `RemoteSystem`（`gateways/remote.py`）。
+
+- **留在 Gateway 程序的東西**：Policy Store、三個 Gateway、tool handler、寄件金鑰、token 簽章金鑰、audit log。
+- **代理程序拿到的東西**：只有服務網址和不透明的 handle。context handle 代表服務端建立的一個 `TrustedExecutionContext`；token handle 代表服務端保存的一張 decision token。代理無法自己建立或修改 context，送一個不認得的 handle 會得到 `UNKNOWN_CONTEXT`。
+- **管理操作**（建立 root context、放入 artifact、撤銷、Registry 變更、讀 inbox 與 audit、關閉服務）需要管理密鑰。父程序啟動服務時經由 stdin 傳入，不寫入檔案、參數或環境變數；代理不會拿到。
+- 只監聽 `127.0.0.1`；請求內容不寫入日誌；body 上限 1 MiB；未預期的錯誤回 503 `INTERNAL_POLICY_ERROR`，不會放行。
+
+| 路徑 | 誰能呼叫 | 內容 |
+|---|---|---|
+| `POST /v1/request`、`/v1/authorize`、`/v1/execute` | 持有 context handle 的代理 | 等同 `AgentToolbox` 的三個方法 |
+| `POST /v1/handoff` | 持有 context handle 的代理 | 等同 `HandoffGateway.transfer`；核准時回傳新的 child context handle |
+| `POST /v1/root_context`、`/v1/artifacts`、`/v1/revoke`、`/v1/registry`、`/v1/state`、`/v1/shutdown` | 管理密鑰 | 編排者與管理者操作 |
+| `GET /v1/health` | 任何人 | 存活檢查 |
+
+`tests/test_gateway_service.py` 會另開一個只拿到網址和 delivery handle 的代理程序（`python -I`），確認它載入的模組裡沒有 token、handler、store、evaluator，記憶體裡也沒有對應物件；偽造 handle、直接送 context、呼叫管理路徑都被拒絕。四個固定腳本在 HTTP 與同程序模式下的每一步決策完全相同。
+
+handle 只存在服務程序的記憶體裡，服務重啟後舊 handle 失效（`UNKNOWN_CONTEXT`），需由編排者重新取得 root context。
