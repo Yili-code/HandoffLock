@@ -139,6 +139,17 @@ class ProgressHooks(RunHooks):
         self.progress(f"    ✓ 模型回應（{elapsed:.1f} 秒）：{', '.join(kinds) or '空白'}")
 
 
+def redact_api_keys(value):
+    if not isinstance(value, str):
+        return value
+    keys = {os.environ.get(name, "").strip() for name in (
+        "OPENAI_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY",
+    )}
+    for key in sorted(keys - {""}, key=len, reverse=True):
+        value = value.replace(key, "[REDACTED]")
+    return value
+
+
 def rate_limit_info(error):
     """Read Google's quota ID and retry delay from an HTTP 429 body, if present.
 
@@ -160,13 +171,13 @@ def rate_limit_info(error):
         response = getattr(error, "response", None)
         header = response.headers.get("retry-after") if response is not None else None
         retry_after = float(header) if header and header.replace(".", "", 1).isdigit() else None
-    return {"status": 429, "quota_id": quota_id, "scope": scope, "retry_after": retry_after}
+    return {"status": 429, "quota_id": redact_api_keys(quota_id), "scope": scope, "retry_after": retry_after}
 
 
 def describe_error(error):
     """A short, key-free explanation of why a model call failed."""
     status = getattr(error, "status_code", None)
-    message = getattr(error, "message", None) or str(error)
+    message = redact_api_keys(getattr(error, "message", None) or str(error))
     hints = {
         400: "請求格式或模型名稱有問題（例如模型不支援工具呼叫）",
         401: "API key 無效，請重新複製 key 並重新設定環境變數",
@@ -208,18 +219,18 @@ def handofflock_request(ctx: RunContextWrapper[AgentSession], request_json: str)
     except json.JSONDecodeError:
         session.outcome.record(Step(session.role, "tool", "invalid_json", "denied", ("SCHEMA_INVALID",)))
         session.say("    → 模型送出的不是合法 JSON：拒絕 SCHEMA_INVALID")
-        session.say(f"      模型送出的內容：{request_json[:400]}")
+        session.say(f"      模型送出的內容：{redact_api_keys(request_json)[:400]}")
         return json.dumps({"status": "denied", "reason_codes": ["SCHEMA_INVALID"]})
     if not isinstance(payload, dict):
         payload = {"action": "invalid"}
     result = session.toolbox.request(payload)
-    action = str(payload.get("action", "unknown"))
+    action = redact_api_keys(str(payload.get("action", "unknown")))
     kind = "data" if action in {"read", "aggregate", "resolve_artifact"} else "tool"
     session.outcome.record(Step(session.role, kind, action, result.status, result.reason_codes, result.decision_id))
     session.say(f"    → 請求 {action}：{_status_label(result.status)} {','.join(result.reason_codes)}")
     if not result.allowed and result.status != "authorized":
         # The request is model output with IDs only (no data, no keys); showing it explains the denial.
-        session.say(f"      模型送出的內容：{json.dumps(payload, ensure_ascii=False)[:400]}")
+        session.say(f"      模型送出的內容：{redact_api_keys(json.dumps(payload, ensure_ascii=False))[:400]}")
     if result.allowed and action == "resolve_artifact":
         session.resolved_rows = result.output["rows"]
     return json.dumps({"status": result.status, "reason_codes": list(result.reason_codes),
@@ -334,7 +345,8 @@ def run_llm_workflow(system=None, *, model=DEFAULT_MODEL, inject=False, max_turn
     say = progress or (lambda text: None)
     hooks = ProgressHooks(progress) if progress else None
     bad_role, _, bad_instructions = COMPROMISED[compromised] if compromised else (None, None, None)
-    system = system or build_demo()
+    if system is None:
+        system = build_demo()
     run_config = run_config or RunConfig(tracing_disabled=True)
     outcome = WorkflowOutcome()
     context = system.root_context()

@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 
+from handofflock.demo.agents import WorkflowOutcome
 from handofflock.demo.policy_extractor import ExtractionResult, extract_policy
 
 MODES = {
@@ -25,7 +26,6 @@ _PROVIDERS = {
     "gemini": ("Gemini", "GEMINI_API_KEY", ["gemini-3.5-flash-lite"]),
     "openai": ("OpenAI", "OPENAI_API_KEY", ["gpt-4.1-mini"]),
 }
-_KEY_NAMES = ("GEMINI_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY")
 
 
 def list_providers() -> list[dict]:
@@ -75,33 +75,30 @@ def _mock_model(mode):
     return ScriptedModel(turns)
 
 
-def _redact(text):
-    if not isinstance(text, str):
-        return text
-    for name in _KEY_NAMES:
-        value = os.environ.get(name, "").strip()
-        if value:
-            text = text.replace(value, "[REDACTED]")
-    return text
-
-
 def run_workflow(system, *, provider: str, model: str | None, mode: str,
-                 dataset: str = "basic", progress=None):
+                 dataset: str = "basic", progress=None) -> tuple[WorkflowOutcome, object]:
     """Run against the supplied system; never create a replacement system."""
     if mode not in MODES:
         raise ValueError("unknown workflow mode")
-    if provider != "mock":
-        row = next((r for r in list_providers() if r["provider"] == provider), None)
-        if row is None or not row["available"]:
-            raise ValueError(row["reason"] if row else "unknown provider")
-    from handofflock.adapters.openai_agents import make_model, run_llm_workflow
+    if system is None:
+        raise ValueError("a caller-supplied system is required")
+    row = next((r for r in list_providers() if r["provider"] == provider), None)
+    if row is None:
+        raise ValueError("unknown provider")
+    if model is not None and model not in row["models"]:
+        raise ValueError("unsupported model for provider")
+    if not row["available"]:
+        raise ValueError(row["reason"])
+    from handofflock.adapters.openai_agents import make_model, redact_api_keys, run_llm_workflow
     selected = _mock_model(mode) if provider == "mock" else make_model(provider, model)
-    callback = (lambda line: progress(_redact(line))) if progress else None
+    callback = (lambda line: progress(redact_api_keys(line))) if progress is not None else None
     outcome, actual_system = run_llm_workflow(
         system, model=selected, progress=callback, **MODES[mode]["kwargs"]
     )
     if getattr(outcome, "error", None):
-        outcome.error = _redact(outcome.error)
+        outcome.error = redact_api_keys(outcome.error)
+    if outcome.error_detail:
+        outcome.error_detail = {key: redact_api_keys(value) for key, value in outcome.error_detail.items()}
     return outcome, actual_system
 
 
