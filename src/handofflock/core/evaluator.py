@@ -151,6 +151,12 @@ class PolicyEngine:
         elif tool is None and intent.parameters:
             raise Rejected("SCHEMA_INVALID")
 
+        # The integer values an invoke asks for, checked against parameter_limit rules
+        # and against any ceiling in the delegated grants. bool is not an amount.
+        requested_values = frozenset(
+            (name, value) for name, value in intent.parameters.items() if type(value) is int
+        ) if action == "invoke" else frozenset()
+
         return Capability(
             action=action, resource_id=intent.resource_id, tool_id=intent.tool_id,
             recipient_id=intent.recipient_id, channel=intent.channel,
@@ -158,6 +164,7 @@ class PolicyEngine:
             access_mode="raw_allowed" if action == "read" else "aggregate_only",
             max_classification=resource.classification if resource else Classification.PUBLIC,
             max_side_effect=tool.side_effect if tool else SideEffect.NONE,
+            parameter_limits=requested_values,
         )
 
     @staticmethod
@@ -170,7 +177,34 @@ class PolicyEngine:
             raise Rejected(failure)
         return all(rule.requires_human_approval for rule in grants)
 
-    def _policy_approval(self, policy, role, operation):
+    @staticmethod
+    def _limit_approval(rules, role, operation, *, handoff):
+        """Apply parameter_limit rules. They only narrow; they never grant.
+
+        Returns True when a limit is exceeded that a human may approve. On a handoff
+        the operation is a delegated grant, so a missing or higher ceiling is escalation.
+        """
+        values = dict(operation.parameter_limits)
+        needs_approval = False
+        for rule in rules:
+            if (
+                rule.kind != "parameter_limit" or role not in rule.subject_roles
+                or operation.action not in rule.actions or operation.tool_id not in rule.tool_ids
+            ):
+                continue
+            value = values.get(rule.parameter)
+            if value is None:
+                raise Rejected("DELEGATION_ESCALATION" if handoff else "SCHEMA_INVALID")
+            if value <= rule.max_value:
+                continue
+            if handoff:
+                raise Rejected("DELEGATION_ESCALATION")
+            if not rule.requires_human_approval:
+                raise Rejected("PARAMETER_LIMIT_EXCEEDED")
+            needs_approval = True
+        return needs_approval
+
+    def _policy_approval(self, policy, role, operation, *, handoff=False):
         action = operation.action
         rules = policy.rules
         approval = []
@@ -209,7 +243,8 @@ class PolicyEngine:
                 ))
         if not approval:
             raise Rejected("SUBJECT_NOT_ALLOWED")
-        return any(approval)
+        limited = action == "invoke" and self._limit_approval(rules, role, operation, handoff=handoff)
+        return any(approval) or limited
 
     def evaluate_action(self, intent: ActionIntent, *, context):
         return self.evaluate_payload(intent.model_dump(), context=context)
@@ -314,13 +349,13 @@ class PolicyEngine:
         set (checked in prepare_child) decides which roles may relay what.
         """
         try:
-            return self._policy_approval(policy, target_role, grant)
+            return self._policy_approval(policy, target_role, grant, handoff=True)
         except Rejected as first_error:
             roles = sorted({role for rule in policy.rules for role in rule.subject_roles} - {target_role})
             approvals = []
             for role in roles:
                 try:
-                    approvals.append(self._policy_approval(policy, role, grant))
+                    approvals.append(self._policy_approval(policy, role, grant, handoff=True))
                 except Rejected:
                     continue
             if not approvals:

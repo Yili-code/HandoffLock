@@ -28,6 +28,8 @@ def _describe(rule):
             target += f" group_by={','.join(rule.group_by_fields)} min_group={rule.min_group_size}"
     elif rule.kind == "tool_execution":
         target = f"invoke {','.join(rule.tool_ids)} max_side_effect={rule.max_side_effect}"
+    elif rule.kind == "parameter_limit":
+        target = f"invoke {','.join(rule.tool_ids)} {rule.parameter}<={rule.max_value}"
     else:
         target = (f"{','.join(rule.actions)} {','.join(rule.resource_ids)} -> {','.join(rule.recipient_ids)}"
                   f" via {','.join(rule.channels)} max={rule.max_classification}")

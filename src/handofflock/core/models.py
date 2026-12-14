@@ -168,12 +168,35 @@ class RecipientPermissionRule(RuleBase):
         return value
 
 
+class ParameterLimitRule(RuleBase):
+    """Caps one integer tool parameter. It only narrows: it never grants anything.
+
+    Exceeding ``max_value`` is denied, or needs approval when
+    ``requires_human_approval`` is true.
+    """
+
+    kind: Literal["parameter_limit"]
+    effect: Literal["deny"]
+    actions: list[Literal["invoke"]] = Field(min_length=1)
+    tool_ids: list[StableId] = Field(min_length=1)
+    parameter: StableId
+    max_value: int = Field(ge=0, strict=True)
+
+    @field_validator("actions", "tool_ids")
+    @classmethod
+    def limit_lists_are_unique(cls, value: list[str]) -> list[str]:
+        if len(value) != len(set(value)):
+            raise ValueError("parameter limit list values must be unique")
+        return value
+
+
 PolicyRule = Annotated[
     Union[
         DataAccessRule,
         ToolExecutionRule,
         ExternalTransferRule,
         RecipientPermissionRule,
+        ParameterLimitRule,
     ],
     Field(discriminator="kind"),
 ]

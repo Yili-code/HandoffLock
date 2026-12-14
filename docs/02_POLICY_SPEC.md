@@ -38,7 +38,7 @@ JSON Schema 檢查欄位結構。Python 模型也檢查需要同時看多個欄�
 
 ## 3. Rule model
 
-Policy 使用 discriminated union，MVP 只接受四種 rule：
+Policy 使用 discriminated union，接受五種 rule：前四種決定「能做什麼」，第五種 `parameter_limit`（3.5 節）只收緊、不授權。
 
 各規則用 `kind` 選擇類型，`rule_id` 供追蹤，`effect` 表示允許或拒絕，`subject_roles` 指定適用角色，`actions` 指定適用操作。 `requires_human_approval` 表示規則是否要求人工核准，仍以第 4 節的條件決定是否可回傳 `needs_approval`。
 
@@ -65,6 +65,19 @@ side-effect lattice：`none < read < write < external`。Child 的最大層級 M
 ### 3.4 `recipient_permission`
 
 從接收者角度限制其可取得的 resource、channel 與 classification。一次傳送必須同時通過 `external_transfer` 與 `recipient_permission`，任何一邊未知皆拒絕。
+
+### 3.5 `parameter_limit`
+
+為某個工具的一個整數參數設上限，例如「單筆退款不得超過 3,000 元」：`tool_ids`、`parameter`、`max_value`（整數，≥ 0）。`effect` 固定為 `deny`，`actions` 只能是 `invoke`。
+
+- 只收緊、不授權：仍需一條 `tool_execution` allow，否則照常 `TOOL_NOT_ALLOWED`。
+- 適用於角色在 `subject_roles`、`tool_id` 在 `tool_ids` 的 `invoke`。
+- 參數缺少、不是整數（含 bool 與小數）或為負數 → `SCHEMA_INVALID`。是否為整數由 Policy Engine 判斷，不依賴工具自己的參數模型。
+- 超過上限：`requires_human_approval: false` → `PARAMETER_LIMIT_EXCEEDED`；`true` → 走第 4 節的 approval 條件，engine 未把 `invoke` 列為可核准的 action 時仍拒絕。
+- 多條同時適用時，任何一條硬性上限被超過就拒絕，所以實際生效的是最小值。
+- Delegation grant 也可以帶上限（`Capability.parameter_limits`），規則見 5.1 節。
+
+新增這個 kind 不改變其他四種規則的序列化，既有 Policy 的 hash 不變，`schema_version` 維持 `1.0`。
 
 ## 4. Evaluation semantics
 
@@ -116,6 +129,7 @@ D_child = P ∩ R_t ∩ D_parent ∩ D_requested
 | max side effect | child rank ≤ parent rank |
 | min group size | child value ≥ parent value |
 | requires approval | child 可從 false→true，不可 true→false |
+| parameter ceilings | parent 的每個上限 child 都必須有，且數值 ≤ parent；child 可另加上限。Policy 對 target role 設了上限時，交接的 grant 也必須帶上 ≤ 該值的上限 |
 | unknown/custom condition | incomparable → reject |
 
 Explicit deny 隨 delegation 繼承；child MAY 增加 deny，MUST NOT 移除或縮小 inherited deny。

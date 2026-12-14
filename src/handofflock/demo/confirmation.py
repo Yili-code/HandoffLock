@@ -35,6 +35,8 @@ class ConfirmationView:
 def _risks(rules):
     notes = []
     for rule in rules:
+        if rule["kind"] == "parameter_limit" and rule["requires_human_approval"]:
+            notes.append(f"{rule['rule_id']}: {rule['parameter']} 超過 {rule['max_value']} 時需要人工核准")
         if rule["effect"] != "allow":
             continue
         if rule["kind"] == "external_transfer":
