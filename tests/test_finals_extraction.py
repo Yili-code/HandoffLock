@@ -40,7 +40,7 @@ def test_client_request_and_rule_validation(monkeypatch, provider, setting, valu
         REFUND_ALLOW | {"rule_id": "unknown_role", "subject_roles": ["delivery_agent"]},
     ]
     message = SimpleNamespace(refusal=None, content=json.dumps({
-        "rules": [json.dumps(rule) for rule in rules], "warnings": ["AMBIGUOUS_TERM"],
+        "rules": rules, "warnings": ["AMBIGUOUS_TERM"],
     }))
 
     class Client:
@@ -59,6 +59,9 @@ def test_client_request_and_rule_validation(monkeypatch, provider, setting, valu
         def create(self, **kwargs):
             assert kwargs["model"] == "model-override"
             assert kwargs["response_format"]["json_schema"]["strict"] is True
+            items = kwargs["response_format"]["json_schema"]["schema"]["properties"]["rules"]["items"]
+            assert {kind for alternative in items["anyOf"]
+                    for kind in alternative["properties"]["kind"]["enum"]} >= {"data_access", "parameter_limit"}
             assert kwargs.get("reasoning_effort") == ("none" if provider == "ollama" else None)
             assert json.loads(kwargs["messages"][1]["content"])["source_text"] == "需人工核准"
             return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason="stop")])
@@ -89,7 +92,7 @@ def test_refund_cap_uses_the_released_schema_and_tool_parameter(monkeypatch):
         cap | {"rule_id": "unknown_parameter", "parameter": "adjusted_amount"},
         cap | {"rule_id": "not_an_integer", "max_value": True},
     ]
-    draft = extraction._Draft(rules=[json.dumps(rule) for rule in proposed], warnings=[])
+    draft = extraction._Draft(rules=proposed, warnings=[])
     monkeypatch.setattr(extraction, "_request_draft", lambda *args: draft)
     result = extract_policy_llm("退款單筆最多 3,000 元", catalog=catalog("refund"), provider="openai")
     assert result.rules == (cap,)

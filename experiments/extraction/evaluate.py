@@ -107,7 +107,7 @@ def evaluate_case(case, catalog, *, provider, model, commit, dirty):
     record["candidates"] = len(draft.rules)
     for candidate in draft.rules:
         try:
-            _RULE.validate_json(candidate, strict=True)
+            _RULE.validate_json(json.dumps(candidate), strict=True)
         except ValidationError:
             continue
         record["schema_valid"] += 1
