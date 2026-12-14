@@ -215,3 +215,10 @@ python -m pytest -q tests/test_llm_adapter.py
 | 每次決策都有 audit 紀錄 | 一般使用時的延遲與費用 |
 
 若要比較真實模型在四種防護方式下的違規率，需另外設計實驗：同一個模型、同一批 prompt（含注入）、多次重複，量測嘗試與執行。現有的 `experiments/` 是固定腳本版本，不能直接代表 LLM 的行為。
+## 決賽 SDK baseline
+
+Select `sdk_guardrails` in the LLM batch runner to use a native Agents SDK tool input guardrail and native handoffs. The guardrail reads the same start-of-run policy snapshot as `existing_guardrails`. Identity comes from the trusted SDK run context. A tripwire records a policy denial before the handler runs. The guardrail does not re-read the policy after revocation.
+
+The native handoff sends the next agent the assigned artifact ID and a fixed task message. The SDK input filter drops prior turns, tool output and the model-supplied summary. The baseline has no delegated capability intersection or execution token. An accepted handoff request with out-of-scope capabilities is recorded as a handoff violation under the existing classifier. The downstream tool guardrail still applies the role's static policy.
+
+Native SDK handoffs start the next role immediately, while the original orchestrator restarts the runner after the source role finishes. The SDK variant therefore has one combined turn budget and different transition timing. Compare intended tasks and side effects, and report this difference when interpreting model outcomes. The workflow exposes function tools only.

@@ -336,6 +336,13 @@ def run_llm_workflow(system=None, *, model=DEFAULT_MODEL, inject=False, max_turn
     bad_role, _, bad_instructions = COMPROMISED[compromised] if compromised else (None, None, None)
     if system is None:
         system = build_demo()
+    if getattr(system, "name", None) == "sdk_guardrails":
+        from handofflock.adapters.sdk_guardrails import run_sdk_workflow
+
+        return run_sdk_workflow(
+            system, model=model, inject=inject, max_turns=max_turns, run_config=run_config,
+            progress=progress, compromised=compromised, revoke_before=revoke_before,
+        )
     run_config = run_config or RunConfig(tracing_disabled=True)
     outcome = WorkflowOutcome()
     context = system.root_context()

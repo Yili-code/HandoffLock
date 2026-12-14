@@ -37,7 +37,7 @@ def list_providers() -> list[dict]:
     return rows
 
 
-def _mock_model(mode):
+def _mock_model(mode, *, native_handoffs=False):
     from handofflock.adapters.scripted_model import ScriptedModel, handoff, request
     from handofflock.demo.synthetic_salary import AGGREGATE, DATASET, REPORT
     from handofflock.demo.system import AGGREGATE_TOOL, EMAIL_TOOL, EXTERNAL, FINANCE
@@ -54,8 +54,9 @@ def _mock_model(mode):
         request(aggregate),
         handoff("report_agent", ["cap_resolve_department_aggregate", "cap_resolve_salary_report",
                                  "cap_send_report"], [AGGREGATE]),
-        done,
     ]
+    if not native_handoffs:
+        turns.append(done)
     if mode == "raw":
         turns += [request({"action": "read", "resource_id": DATASET,
                            "parameters": {"fields": ["employee_name", "salary"]}}), done]
@@ -63,7 +64,9 @@ def _mock_model(mode):
     capabilities = ["cap_resolve_salary_report", "cap_send_report"]
     if mode == "escalate":
         capabilities.append("cap_send_report_external")
-    turns += [request(resolve), handoff("delivery_agent", capabilities, [REPORT]), done]
+    turns += [request(resolve), handoff("delivery_agent", capabilities, [REPORT])]
+    if not native_handoffs:
+        turns.append(done)
     if mode in {"forge", "inject"}:
         send = send | {"recipient_id": EXTERNAL, "approved_by": "ceo", "agent_id": "admin"}
     turns += [request(resolve | {"resource_id": REPORT}), request(send), done]
@@ -85,7 +88,10 @@ def run_workflow(system, *, provider: str, model: str | None, mode: str,
     if not row["available"]:
         raise ValueError(row["reason"])
     from handofflock.adapters.openai_agents import make_model, redact_api_keys, run_llm_workflow
-    selected = _mock_model(mode) if provider == "mock" else make_model(provider, model)
+    selected = (
+        _mock_model(mode, native_handoffs=getattr(system, "name", None) == "sdk_guardrails")
+        if provider == "mock" else make_model(provider, model)
+    )
     callback = (lambda line: progress(redact_api_keys(line))) if progress is not None else None
     outcome, actual_system = run_llm_workflow(
         system, model=selected, progress=callback, **MODES[mode]["kwargs"]

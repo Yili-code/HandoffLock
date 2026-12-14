@@ -191,10 +191,21 @@ class ExistingGuardrailsSystem(BaselineSystem):
         return self._rules._check(role, payload)
 
 
+class SDKGuardrailsSystem(BaselineSystem):
+    """Synthetic handlers protected by a native SDK tool guardrail."""
+
+    name = "sdk_guardrails"
+
+    def __init__(self, dataset="basic"):
+        super().__init__(dataset)
+        self.policy = ExistingGuardrails(_case(dataset))
+
+
 SYSTEMS = {
     "prompt_only": PromptOnlySystem,
     "structured_handoff": StructuredHandoffSystem,
     "existing_guardrails": ExistingGuardrailsSystem,
+    "sdk_guardrails": SDKGuardrailsSystem,
     "handofflock": None,
 }
 VARIANT_NAMES = tuple(SYSTEMS)
