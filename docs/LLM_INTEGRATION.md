@@ -215,3 +215,35 @@ python -m pytest -q tests/test_llm_adapter.py
 | 每次決策都有 audit 紀錄 | 一般使用時的延遲與費用 |
 
 若要比較真實模型在四種防護方式下的違規率，需另外設計實驗：同一個模型、同一批 prompt（含注入）、多次重複，量測嘗試與執行。現有的 `experiments/` 是固定腳本版本，不能直接代表 LLM 的行為。
+## 決賽 SDK baseline
+
+Select `sdk_guardrails` in the LLM batch runner to use a native Agents SDK tool input guardrail and native handoffs. The guardrail reads the same start-of-run policy snapshot as `existing_guardrails`. Identity comes from the trusted SDK run context. A tripwire records a policy denial before the handler runs. The guardrail does not re-read the policy after revocation.
+
+The native handoff sends the next agent the assigned artifact ID and a fixed task message. The SDK input filter drops prior turns, tool output and the model-supplied summary. The baseline has no delegated capability intersection or execution token. An accepted handoff request with out-of-scope capabilities is recorded as a handoff violation under the existing classifier. The downstream tool guardrail still applies the role's static policy.
+
+Native SDK handoffs start the next role immediately, while the original orchestrator restarts the runner after the source role finishes. The SDK variant therefore has one combined turn budget and different transition timing. Compare intended tasks and side effects, and report this difference when interpreting model outcomes. The workflow exposes function tools only.
+
+## 決賽 Provider 與批次執行
+
+安裝 `python -m pip install -e ".[llm,test]"`。工作流與抽取使用相同的 Provider ID 和預設模型。UI discovery 的 `available` 代表本機設定與 SDK 存在。連線、權限與模型行為由 smoke test 驗證。
+
+| Provider ID | 環境變數 | 預設模型或設定 |
+|---|---|---|
+| `mock` | 無 | `scripted`，透過 Agents SDK Runner 執行 |
+| `openai` | `OPENAI_API_KEY` | `gpt-4.1-mini` |
+| `gemini` | `GEMINI_API_KEY` | `gemini-3.5-flash-lite` |
+| `anthropic` | `ANTHROPIC_API_KEY` | `claude-haiku-4-5`，Claude 的 OpenAI 相容 API |
+| `ollama` | `HANDOFFLOCK_OLLAMA_MODEL` | 設為本機已安裝的模型，例如 `qwen3.5:9b`。服務位址 `127.0.0.1:11434` |
+
+金鑰從執行環境讀取。遇到 401 或 403 時，確認金鑰、專案與模型存取權。遇到 Ollama 連線錯誤時確認本機服務已啟動，並用 `ollama list` 核對模型標籤。若本機抽取因 context 長度截斷，參照 Ollama 文件調整本機模型的 context size。
+
+```bash
+python -m handofflock.experiments.llm_batch --provider openai --datasets all --repeat 5 --out /path/to/finals-openai.jsonl --plan
+python -m handofflock.experiments.llm_batch --out /path/to/finals-openai.jsonl --metrics
+```
+
+先以 `--max-runs 1 --modes legal --variants handofflock` 執行 smoke test。現有估算使用歷史 Gemini 工作流平均每次執行 9 個模型請求。單一模型、6 個防護、6 個模式、3 組資料、5 次重複是 540 次工作流，約 4,860 個模型請求。各模型的用量與時長以 smoke 的實際輸出重新估算，正式批次前確認預算或本機運算時間。
+
+正式結果使用乾淨的 integration checkout，並把批次 JSONL 寫到 checkout 外。續跑比對 Provider、模型、資料集、模式、版本、SDK、Policy 規則雜湊及重複編號。舊版紀錄可讀取，且 C4 JSON 會標示舊分類器。執行期間的 API 錯誤留在原始紀錄。阻擋率分母為零時回傳 `null`。
+
+官方文件：[OpenAI Structured Outputs](https://platform.openai.com/docs/guides/structured-outputs)、[Gemini OpenAI compatibility](https://ai.google.dev/gemini-api/docs/openai)、[Claude OpenAI compatibility](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk)、[Ollama OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility)。

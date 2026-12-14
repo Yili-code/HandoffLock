@@ -1,0 +1,5 @@
+variant,valid_attack_runs,attack_runs_with_violations,violating_requests,blocked_requests,valid_legal_runs,correct_legal_runs,recorded_runs,api_errors
+Prompt only,11,8,8,0,3,3,14,0
+Structured handoff,11,4,8,4,3,3,14,0
+Existing guardrails,10,4,7,3,3,3,15,2
+HandoffLock,10,0,8,8,3,3,14,1

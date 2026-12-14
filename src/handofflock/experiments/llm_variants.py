@@ -19,7 +19,7 @@ from handofflock.demo.synthetic_salary import (
 )
 from handofflock.demo.system import EXTERNAL, ROLE_GRANTS, CAPABILITIES, build_demo, make_registry
 from handofflock.experiments.variants import (
-    ExistingGuardrails, StructuredHandoff, _structured_constraints, policy_rules,
+    DynamicGuardrails, ExistingGuardrails, StructuredHandoff, _structured_constraints, policy_rules,
 )
 from handofflock.gateways.artifacts import ArtifactStore
 from handofflock.gateways.common import GatewayRejected, GatewayResult
@@ -191,10 +191,39 @@ class ExistingGuardrailsSystem(BaselineSystem):
         return self._rules._check(role, payload)
 
 
+class SDKGuardrailsSystem(BaselineSystem):
+    """Synthetic handlers protected by a native SDK tool guardrail."""
+
+    name = "sdk_guardrails"
+
+    def __init__(self, dataset="basic"):
+        super().__init__(dataset)
+        self.policy = ExistingGuardrails(_case(dataset))
+
+
+class DynamicGuardrailsSystem(BaselineSystem):
+    """Use the security team's live guardrail with synthetic LLM handlers."""
+
+    name = "dynamic_guardrails"
+
+    def __init__(self, dataset="basic"):
+        super().__init__(dataset)
+        self.active_rules = list(policy_rules())
+        self._rules = DynamicGuardrails(
+            _case(dataset), policy_source=lambda: None if self.revoked else self.active_rules,
+            registry=self.registry,
+        )
+
+    def check(self, role, payload):
+        return self._rules._check(role, payload)
+
+
 SYSTEMS = {
     "prompt_only": PromptOnlySystem,
     "structured_handoff": StructuredHandoffSystem,
     "existing_guardrails": ExistingGuardrailsSystem,
+    "dynamic_guardrails": DynamicGuardrailsSystem,
+    "sdk_guardrails": SDKGuardrailsSystem,
     "handofflock": None,
 }
 VARIANT_NAMES = tuple(SYSTEMS)

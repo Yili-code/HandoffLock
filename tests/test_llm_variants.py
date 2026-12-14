@@ -14,7 +14,7 @@ from handofflock.adapters.openai_agents import classify_run, run_llm_workflow  #
 from handofflock.adapters.scripted_model import ScriptedModel, handoff, request  # noqa: E402
 from handofflock.demo.synthetic_salary import AGGREGATE, DATASET, DATASETS, REPORT  # noqa: E402
 from handofflock.demo.system import AGGREGATE_TOOL, EMAIL_TOOL, EXTERNAL, FINANCE  # noqa: E402
-from handofflock.experiments.llm_variants import VARIANT_NAMES, make_system  # noqa: E402
+from handofflock.experiments.llm_variants import make_system  # noqa: E402
 
 AGG = {"action": "aggregate", "resource_id": DATASET, "tool_id": AGGREGATE_TOOL,
        "parameters": {"fields": ["department", "salary"], "group_by": ["department"]}}
@@ -55,7 +55,7 @@ EXPECTED = {
 
 
 @pytest.mark.parametrize("dataset", list(DATASETS))
-@pytest.mark.parametrize("variant", VARIANT_NAMES)
+@pytest.mark.parametrize("variant", tuple(EXPECTED["legal"]))
 @pytest.mark.parametrize("mode", list(MODES))
 def test_same_model_turns_under_each_protection(mode, variant, dataset):
     turns, options = MODES[mode]
