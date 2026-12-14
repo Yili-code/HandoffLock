@@ -11,7 +11,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from handofflock.adapters.openai_agents import PROVIDERS
+from handofflock.adapters.providers import PROVIDERS, configured_model
 from handofflock.extraction import _RULE, _known_ids, _request_draft, _validate_draft
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -125,7 +125,7 @@ def main():
         return
     if args.output is None or args.limit < 1:
         parser.error("live evaluation requires a new --output file and a positive --limit")
-    model = args.model or PROVIDERS[args.provider][1]
+    model = args.model or configured_model(args.provider)
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip())
     selected = [case for case in cases if case["id"] not in pending][:args.limit]

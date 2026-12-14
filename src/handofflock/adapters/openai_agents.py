@@ -32,6 +32,7 @@ import time
 
 from agents import Agent, RunConfig, RunContextWrapper, RunHooks, Runner, function_tool
 
+from handofflock.adapters.providers import GEMINI_BASE_URL, PROVIDERS, client_settings, configured_model
 from handofflock.core.models import HandoffIntent
 from handofflock.demo.agents import Step, WorkflowOutcome
 from handofflock.demo.synthetic_salary import AGGREGATE, DATASET, REPORT
@@ -42,36 +43,24 @@ from handofflock.gateways.handoff_gateway import HandoffBlocked
 
 DEFAULT_MODEL = os.environ.get("HANDOFFLOCK_MODEL", "gpt-4.1-mini")
 
-# provider -> (API key environment variable, default model). Gemini is reached through
-# Google's OpenAI-compatible Chat Completions endpoint.
-PROVIDERS = {
-    "openai": ("OPENAI_API_KEY", "gpt-4.1-mini"),
-    "gemini": ("GEMINI_API_KEY", "gemini-3.5-flash-lite"),
-}
-GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
-
-
 def make_model(provider="openai", model_name=None, *, api_key=None, base_url=None, timeout=60.0):
     """Return what ``Agent(model=...)`` accepts for the chosen provider.
 
     OpenAI keeps the SDK default (a model name and the OPENAI_API_KEY client).
-    Gemini gets its own client, so no OpenAI key is needed or sent anywhere.
+    Other providers use isolated clients and their own compatible endpoints.
     """
     if provider not in PROVIDERS:
         raise ValueError(f"unknown provider: {provider}")
-    key_variable, default_name = PROVIDERS[provider]
-    model_name = model_name or default_name
+    model_name = model_name or configured_model(provider)
     if provider == "openai":
         return model_name
     from agents import OpenAIChatCompletionsModel
     from openai import AsyncOpenAI
 
-    api_key = api_key or os.environ.get(key_variable, "").strip()
-    if not api_key:
-        raise RuntimeError(f"{key_variable} is not set")
+    api_key, endpoint = client_settings(provider, api_key, base_url)
     # Fail within about two minutes instead of the client default of 600 s per request
     # with silent retries, so free-tier rate limits show up as a clear error.
-    client = AsyncOpenAI(base_url=base_url or GEMINI_BASE_URL, api_key=api_key, timeout=timeout, max_retries=1)
+    client = AsyncOpenAI(base_url=endpoint, api_key=api_key, timeout=timeout, max_retries=1)
     # The model name must contain "gemini": the SDK then returns Gemini's thought
     # signatures with each tool call, which Gemini 3 models require.
     return OpenAIChatCompletionsModel(model=model_name, openai_client=client)

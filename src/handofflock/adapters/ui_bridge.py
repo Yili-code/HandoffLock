@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 
+from handofflock.adapters.providers import LABELS, PROVIDERS, configured_model
 from handofflock.demo.agents import WorkflowOutcome
 from handofflock.demo.policy_extractor import ExtractionResult, extract_policy
 
@@ -22,22 +23,16 @@ MODES = {
     "revoke": {"label": "Delivery 開始前撤銷 Policy", "kwargs": {"revoke_before": "delivery_agent"}},
 }
 
-_PROVIDERS = {
-    "gemini": ("Gemini", "GEMINI_API_KEY", ["gemini-3.5-flash-lite"]),
-    "openai": ("OpenAI", "OPENAI_API_KEY", ["gpt-4.1-mini"]),
-}
-
-
 def list_providers() -> list[dict]:
     rows = [{"provider": "mock", "label": "Mock (ScriptedModel / SDK)",
              "models": ["scripted"], "available": True, "reason": None}]
     sdk_installed = importlib.util.find_spec("agents") is not None
-    for provider, (label, key_name, models) in _PROVIDERS.items():
-        configured = bool(os.environ.get(key_name, "").strip())
+    for provider, (setting, _) in PROVIDERS.items():
+        configured = bool(os.environ.get(setting, "").strip())
         reason = None if configured and sdk_installed else (
-            "缺少 LLM 套件，請安裝 .[llm]" if not sdk_installed else f"尚未設定 {key_name}"
+            "缺少 LLM 套件，請安裝 .[llm]" if not sdk_installed else f"尚未設定 {setting}"
         )
-        rows.append({"provider": provider, "label": label, "models": list(models),
+        rows.append({"provider": provider, "label": LABELS[provider], "models": [configured_model(provider)],
                      "available": configured and sdk_installed, "reason": reason})
     return rows
 

@@ -19,11 +19,19 @@ def catalog(name):
     return json.loads((CATALOGS / f"{name}.json").read_text(encoding="utf-8"))
 
 
-@pytest.mark.parametrize("provider,key", [("openai", "OPENAI_API_KEY"), ("gemini", "GEMINI_API_KEY")])
-def test_client_request_and_rule_validation(monkeypatch, provider, key):
+@pytest.mark.parametrize(
+    ("provider", "setting", "value", "endpoint"),
+    [
+        ("openai", "OPENAI_API_KEY", "fake-test-credential", "https://api.openai.com/v1/"),
+        ("gemini", "GEMINI_API_KEY", "fake-test-credential", "https://generativelanguage.googleapis.com/v1beta/openai/"),
+        ("anthropic", "ANTHROPIC_API_KEY", "fake-test-credential", "https://api.anthropic.com/v1/"),
+        ("ollama", "HANDOFFLOCK_OLLAMA_MODEL", "gpt-oss:20b", "http://127.0.0.1:11434/v1/"),
+    ],
+)
+def test_client_request_and_rule_validation(monkeypatch, provider, setting, value, endpoint):
     openai = pytest.importorskip("openai")
     pytest.importorskip("agents")
-    monkeypatch.setenv(key, "fake-test-credential")
+    monkeypatch.setenv(setting, value)
     rules = [
         REFUND_ALLOW,
         REFUND_ALLOW | {"rule_id": "unknown_tool", "tool_ids": ["tool_other"]},
@@ -36,9 +44,9 @@ def test_client_request_and_rule_validation(monkeypatch, provider, key):
 
     class Client:
         def __init__(self, **kwargs):
-            assert kwargs["api_key"] == "fake-test-credential"
+            assert kwargs["api_key"] == ("ollama" if provider == "ollama" else value)
             assert kwargs["timeout"] == 3.0 and kwargs["max_retries"] == 0
-            assert ("googleapis.com" in kwargs["base_url"]) == (provider == "gemini")
+            assert kwargs["base_url"] == endpoint
             self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
 
         def __enter__(self):
