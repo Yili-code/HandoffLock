@@ -96,6 +96,8 @@ def load_cases():
 
 
 def evaluate_case(case, catalog, *, provider, model, commit, dirty):
+    from handofflock.adapters.openai_agents import redact_api_keys
+
     record = dict(case, provider=provider, model=model, git_commit=commit, git_dirty=dirty,
                   time=datetime.now(timezone.utc).isoformat(), api_error=False, schema_valid=0, candidates=0)
     started = time.perf_counter()
@@ -105,10 +107,13 @@ def evaluate_case(case, catalog, *, provider, model, commit, dirty):
         return record | {"api_error": True, "rules": [], "warnings": ["LLM_ERROR"],
                          "duration_s": time.perf_counter() - started}
     record["candidates"] = len(draft.rules)
+    record["candidate_rules"] = json.loads(redact_api_keys(json.dumps(draft.rules)))
+    record["validation_errors"] = []
     for candidate in draft.rules:
         try:
             _RULE.validate_json(json.dumps(candidate), strict=True)
-        except ValidationError:
+        except ValidationError as error:
+            record["validation_errors"].append([failure["type"] for failure in error.errors(include_input=False)])
             continue
         record["schema_valid"] += 1
     extracted = _validate_draft(draft, catalog)

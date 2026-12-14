@@ -97,3 +97,13 @@ def test_refund_cap_uses_the_released_schema_and_tool_parameter(monkeypatch):
     result = extract_policy_llm("退款單筆最多 3,000 元", catalog=catalog("refund"), provider="openai")
     assert result.rules == (cap,)
     assert set(result.warnings[1:]) == {"UNKNOWN_ID", "LLM_RULE_INVALID"}
+
+
+def test_rejected_refund_cap_withholds_its_companion_grant(monkeypatch):
+    broken_limit = {"kind": "parameter_limit", "tool_ids": ["tool_refund"],
+                    "subject_roles": ["refund_agent"], "max_value": "3000"}
+    draft = extraction._Draft(rules=[REFUND_ALLOW, broken_limit], warnings=[])
+    monkeypatch.setattr(extraction, "_request_draft", lambda *args: draft)
+    result = extract_policy_llm("退款最多 3,000 元且要核准", catalog=catalog("refund"), provider="openai")
+    assert not result.rules
+    assert set(result.warnings[1:]) == {"LLM_RULE_INVALID", "INCOMPLETE"}

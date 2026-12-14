@@ -104,6 +104,17 @@ def _known_ids(rule: dict, catalog: dict) -> bool:
     )
 
 
+def _related_grant(rule: dict, rejected_limit: dict) -> bool:
+    if rule["kind"] != "tool_execution" or rule["effect"] != "allow":
+        return False
+    for field in ("tool_ids", "subject_roles"):
+        values = rejected_limit.get(field)
+        if isinstance(values, list) and values and all(isinstance(value, str) for value in values):
+            if not set(values).intersection(rule[field]):
+                return False
+    return True
+
+
 def extract_policy_llm(
     text: str, *, catalog: dict, provider: str, model: str | None = None, timeout_s: float = 60.0,
 ) -> ExtractionResult:
@@ -118,11 +129,14 @@ def extract_policy_llm(
 def _validate_draft(draft: _Draft, catalog: dict) -> ExtractionResult:
     warnings = [_NOTICE, *draft.warnings]
     candidates = []
+    rejected_limits = []
     for candidate in draft.rules:
         try:
             validated = _RULE.validate_json(json.dumps(candidate), strict=True).model_dump(mode="json")
         except ValidationError:
             warnings.append("LLM_RULE_INVALID")
+            if isinstance(candidate, dict) and candidate.get("kind") == "parameter_limit":
+                rejected_limits.append(candidate)
             continue
         try:
             known = _known_ids(validated, catalog)
@@ -130,13 +144,21 @@ def _validate_draft(draft: _Draft, catalog: dict) -> ExtractionResult:
             return ExtractionResult((), (_NOTICE, "LLM_ERROR"))
         if not known:
             warnings.append("UNKNOWN_ID")
+            if validated["kind"] == "parameter_limit":
+                rejected_limits.append(validated)
             continue
         candidates.append(validated)
 
     counts = Counter(rule["rule_id"] for rule in candidates)
     if any(count > 1 for count in counts.values()):
         warnings.append("LLM_RULE_INVALID")
-    rules = tuple(rule for rule in candidates if counts[rule["rule_id"]] == 1)
+    rejected_limits.extend(rule for rule in candidates
+                           if rule["kind"] == "parameter_limit" and counts[rule["rule_id"]] > 1)
+    unique_rules = [rule for rule in candidates if counts[rule["rule_id"]] == 1]
+    rules = tuple(rule for rule in unique_rules
+                  if not any(_related_grant(rule, rejected) for rejected in rejected_limits))
+    if len(rules) < len(unique_rules):
+        warnings.append("INCOMPLETE")
     if not rules and len(warnings) == 1:
         warnings.append("NO_SUPPORTED_CONSTRAINT")
     return ExtractionResult(rules, tuple(dict.fromkeys(warnings)))
