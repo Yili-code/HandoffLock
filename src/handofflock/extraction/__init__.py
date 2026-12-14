@@ -92,7 +92,10 @@ def extract_policy_llm(
         draft = _request_draft(text, catalog, provider, model, timeout_s)
     except Exception:
         return ExtractionResult((), (_NOTICE, "LLM_ERROR"))
+    return _validate_draft(draft, catalog)
 
+
+def _validate_draft(draft: _Draft, catalog: dict) -> ExtractionResult:
     warnings = [_NOTICE, *draft.warnings]
     candidates = []
     for candidate in draft.rules:
