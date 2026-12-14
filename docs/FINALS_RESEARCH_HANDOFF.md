@@ -20,10 +20,13 @@
 | 抽取評測 | 32 題人工可審查的薪資及退款例句。退款 cap 涵蓋一般上限、超額核准與零元上限。 | [資料集](../experiments/extraction/testset.jsonl) · [評測說明](EXTRACTION_EVALUATION.md) |
 | 本機 Qwen 開發 smoke | 合法工作流 1/1 完成，恰好一封模擬寄送，該次耗時 45.1 秒。 | [工作流原始列](../experiments/results/llm/qwen-legal-smoke.jsonl) |
 | 本機 Qwen 抽取 smoke | Structured output 的一組重驗得到 1 個正確單元／3 個 gold 單元，precision 1.00、recall 0.33、F1 0.50。另一組診斷重跑得到 0/3，顯示格式成立後仍可能讀錯政策語意。 | [抽取原始列](../experiments/results/extraction/qwen-structured-output-smoke.jsonl) · [診斷重跑](../experiments/results/extraction/qwen-structured-output-diagnostics.jsonl) |
+| OpenAI／Gemini 配對試跑 | GPT-5.4 mini 與 Gemini 3.5 Flash-Lite 在相同 commit 下各有 36 格具有效 API 結果。兩家合法寄送均為 18/18。撤銷後，Dynamic Guardrails 與 HandoffLock 在每個模型下各攔下 3/3。Gemini 另有 1 格模型輸出格式錯誤，獨立計入格式錯誤。 | [防護比較](../experiments/results/llm/finals-defensive-pilot/defensive-pilot-comparison.csv) · [用量與補跑摘要](../experiments/results/llm/finals-defensive-pilot/defensive-pilot-summary.json) |
 
 固定腳本證據來自安全端發布的乾淨 `aa67630`。歷史 Gemini 圖採用 `770c1f0` 的單一 cohort。各組覆蓋的模式和資料集不完全一致，圖中的嘗試和阻擋沿用歷史分類器。海報可用固定腳本數據解釋機制差距，並標註這批 Gemini 結果的樣本與版本。
 
 Qwen 使用本機 Ollama 的 `qwen3.5:9b`。這些開發 smoke 均標記 `git_dirty: true`，涵蓋的抽取例句為 X01 與 X24。最初一次輸出被 context 截斷。其後跑出符合外層格式的回應，仍遺漏薪資分組或退款上限。模型候選 cap 驗證失敗時，抽取器現在會扣留同一工具的相關授權。漏抽 cap 的情形仍需要人工逐條對照原文。〔[模型卡](https://huggingface.co/Qwen/Qwen3.5-9B)〕
+
+配對試跑涵蓋三組合成資料、六種防護與合法寄送及撤銷兩種情境，每格採一筆有效 API 結果。補跑以至少 7 秒的請求間隔填齊 Gemini 原本遇到 HTTP 429 的 35 格，並保留原始錯誤與個別 503 重試。紀錄標記為 `git_dirty: true`，供開發比較。原始資料與補跑檔名見摘要的 `files` 和 `gemini_resume.files`。
 
 ## 初賽到決賽
 
