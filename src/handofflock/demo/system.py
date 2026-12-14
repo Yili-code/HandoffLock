@@ -12,6 +12,7 @@ from uuid import uuid4
 from pydantic import Field
 
 from handofflock.core.audit import AuditLog
+from handofflock.core.barrier import EffectBarrier
 from handofflock.core.delegation import Capability, Delegation, Scope, SqliteScopes
 from handofflock.core.evaluator import DataParameters, PolicyEngine
 from handofflock.core.models import PrincipalRef, StrictModel, TrustedExecutionContext
@@ -213,11 +214,14 @@ def build_demo(*, small_group=False, clock=None, run_id=None, rules=None, datase
     state = None if state_dir is None else str(Path(state_dir) / "handofflock.sqlite")
     if state is not None:
         Path(state_dir).mkdir(parents=True, exist_ok=True)
+    barrier = EffectBarrier()
     store = PolicyStore(state or ":memory:", clock=clock)
+    store.use_barrier(barrier)
     # Resuming never re-activates anything: a policy revoked before a restart stays revoked.
     resumed = (store.active(TASK) or store.latest(POLICY)) if state is not None and rules is None else None
     policy = resumed or activate_policy(store, rules=rules)
     registry = make_registry(rows=rows, state_path=state)
+    registry.use_barrier(barrier)
     audit = AuditLog(state)
     delegation = Delegation(capabilities=CAPABILITIES, role_grants=ROLE_GRANTS,
                             scopes=SqliteScopes(state) if state else None)
@@ -230,14 +234,14 @@ def build_demo(*, small_group=False, clock=None, run_id=None, rules=None, datase
     key = SenderKey()
     sender = SimulatedSender(key=key, artifacts=artifacts)
     engine = PolicyEngine(store=store, registry=registry, delegation=delegation, audit=audit, clock=clock)
-    data_gateway = DataGateway(engine=engine, clock=clock, handlers={
+    data_gateway = DataGateway(engine=engine, clock=clock, barrier=barrier, handlers={
         ("aggregate", DATASET): handlers.aggregate,
         ("read", DATASET): handlers.read_raw,
         ("resolve_artifact", AGGREGATE): handlers.resolver(AGGREGATE),
         ("resolve_artifact", REPORT): handlers.resolver(REPORT),
     })
     issuer = TokenIssuer(nonces=SqliteNonces(state) if state else None)
-    tool_gateway = ToolGateway(engine=engine, clock=clock, issuer=issuer,
+    tool_gateway = ToolGateway(engine=engine, clock=clock, issuer=issuer, barrier=barrier,
                                handlers={EMAIL_TOOL: email_handler(sender, key)})
     del key  # only the gateway binding keeps the sender key
     system = DemoSystem(

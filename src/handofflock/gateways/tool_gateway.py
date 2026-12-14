@@ -5,11 +5,16 @@ Order inside ``execute`` (docs/03_API_CONTRACT.md section 5):
 2. re-evaluate against the current active policy, scope and registries
 3. under one lock: audit ``effect_intent`` and consume the nonce
 4. call the idempotent handler; audit ``effect_succeeded`` or ``effect_failed``
+
+Steps 2-4 run on the shared side of the effect barrier (core/barrier.py), and
+policy activation, revocation and registry changes take its exclusive side. So
+no change can land between the recheck and the effect inside this process.
 """
 
 import asyncio
 from datetime import UTC, datetime, timedelta
 
+from handofflock.core.barrier import EffectBarrier
 from handofflock.core.models import ActionIntent
 from handofflock.gateways.common import (
     GatewayRejected, GatewayResult, as_payload, effect_event, find_event, request_digest,
@@ -22,7 +27,7 @@ class ToolGateway:
 
     def __init__(
         self, *, engine, handlers, issuer=None, clock=lambda: datetime.now(UTC),
-        token_ttl=timedelta(seconds=5),
+        token_ttl=timedelta(seconds=5), barrier=None,
     ):
         # handlers: {tool_id: callable(intent, *, context, idempotency_key) -> metadata}
         self._engine = engine
@@ -30,6 +35,7 @@ class ToolGateway:
         self._issuer = issuer or TokenIssuer()
         self._clock = clock
         self._ttl = token_ttl
+        self._barrier = barrier or EffectBarrier()
 
     @property
     def issuer(self):
@@ -74,6 +80,10 @@ class ToolGateway:
         except (GatewayRejected, TokenRejected) as error:
             return self._effect_denied(None, context, decision_id or "dec_unbound_token", str(error))
 
+        with self._barrier.shared():
+            return self._recheck_and_run(claims, payload, context)
+
+    def _recheck_and_run(self, claims, payload, context) -> GatewayResult:
         base = find_event(self._engine.audit, claims.decision_id)
         recheck = self._engine.evaluate_payload(payload, context=context)
         recheck_event = find_event(self._engine.audit, recheck.decision_id)

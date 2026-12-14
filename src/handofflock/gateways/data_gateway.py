@@ -1,11 +1,14 @@
 """Data Gateway: authorize, then run the one trusted handler for the data operation.
 
-Evaluation and the read happen in the same call stack, so no token is needed.
+Evaluation and the read happen in the same call stack, on the shared side of the
+effect barrier (core/barrier.py), so no token is needed and no policy or registry
+change can land between them.
 Handlers do row/field filtering themselves; agents never receive raw datasets.
 """
 
 from datetime import UTC, datetime
 
+from handofflock.core.barrier import EffectBarrier
 from handofflock.core.delegation import DATA_ACTIONS
 from handofflock.core.models import ActionIntent
 from handofflock.gateways.common import (
@@ -16,17 +19,22 @@ from handofflock.gateways.common import (
 class DataGateway:
     ACTIONS = DATA_ACTIONS
 
-    def __init__(self, *, engine, handlers, clock=lambda: datetime.now(UTC)):
+    def __init__(self, *, engine, handlers, clock=lambda: datetime.now(UTC), barrier=None):
         # handlers: {(action, resource_id): callable(intent, *, context) -> output}
         self._engine = engine
         self._handlers = dict(handlers)
         self._clock = clock
+        self._barrier = barrier or EffectBarrier()
 
     def fetch(self, intent, *, context) -> GatewayResult:
         try:
             payload = as_payload(intent)
         except GatewayRejected as error:
             return GatewayResult("denied", None, (str(error),))
+        with self._barrier.shared():
+            return self._decide_and_read(payload, context)
+
+    def _decide_and_read(self, payload, context) -> GatewayResult:
         decision = self._engine.evaluate_payload(payload, context=context)
         if decision.decision == "needs_approval":
             return GatewayResult("needs_approval", decision.decision_id, tuple(decision.reason_codes))

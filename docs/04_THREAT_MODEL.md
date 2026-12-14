@@ -30,10 +30,31 @@
 | Tool call 在 guardrail 前執行 | custom gateway blocking check；不使用 parallel agent input guardrail 保護 side effect | hosted/built-in tools 需禁用或額外 proxy |
 | `remove_all_tools` 被誤當 redaction | custom handoff filter；不把 raw data 放入 model history | 自由文字 summary 可能仍含敏感語意 |
 | Policy missing/store error | fail closed + auditable internal error | availability 降低，屬安全優先取捨 |
-| Policy revoke after allow | short TTL token + version recheck + nonce + idempotency | distributed last-moment race 無法完全消除 |
+| Policy revoke after allow | short TTL token + version recheck + nonce + idempotency；recheck 到 effect 之間持有 effect barrier（見 3.1） | 同一程序內已關閉；跨程序、外部服務延遲仍有殘餘風險 |
 | Replay tool request | single-use nonce + idempotency key + request digest | handler 若不支援 idempotency 仍有重試風險 |
 | Audit 洩露資料 | allowlisted metadata、redaction、separate access role | reason/debug payload 仍需 code review |
 | Prompt injection 改寫 Policy | documents treated as data；沒有 activation/tool credentials | 模型仍可產生惡意 intent，但 gateway 應阻擋 |
+
+### 3.1 決策到執行之間（TOCTOU）
+
+Tool Gateway 執行前會重新評估一次（recheck），再消耗 nonce、呼叫 handler。若撤銷或停用收件者剛好發生在 recheck 之後、handler 之前，舊版本會讓一個「在撤銷之後」的寄送成功。
+
+`core/barrier.py` 的 effect barrier 是一把讀寫鎖：
+
+- Tool Gateway 從 recheck 到 handler 結束、Data Gateway 從評估到讀取結束，持有共享端。
+- Policy 啟用、撤銷，以及 Registry 啟用或停用，持有獨占端。
+- 寫入端優先：有變更在等時，新的效果排在它後面，撤銷不會被連續的請求餓死。
+
+因此在同一個程序裡：變更若在 recheck 之前完成，recheck 會看到並拒絕；若在 recheck 之後才到，它會等正在執行的效果做完才返回。**撤銷一旦返回，之後不會再有依舊狀態決定的效果。**`tests/test_toctou.py` 以固定的交錯時序驗證，並保留一個對照測試：拿掉共用的 barrier 時，撤銷返回後寄送仍會成功。
+
+剩餘風險（如實記錄）：
+
+| 情況 | 為什麼還在 | 目前的緩解 |
+|---|---|---|
+| Gateway 與管理介面在不同程序（S3 的 HTTP 模式） | barrier 只在一個程序內有效 | 撤銷必須送到 Gateway 程序執行；token TTL 5 秒 |
+| Handler 呼叫外部服務後才被撤銷 | 效果已經在外部發生，無法收回 | 撤銷會等這筆完成才返回，管理者看到的順序是真實的 |
+| Handler 很慢 | 撤銷要等它結束 | 屬安全優先取捨；handler 應設逾時 |
+| 手動修改 SQLite 狀態檔 | 繞過所有鎖與 barrier | 屬受信任的系統管理範圍；audit 雜湊鏈可發現竄改 |
 
 ## 4. Complete mediation checklist
 

@@ -31,6 +31,7 @@ class PolicyStore:
         self._db = sqlite3.connect(path, check_same_thread=False)
         self._lock = RLock()
         self._clock = clock
+        self._barrier = None
         with self._db:
             self._db.executescript("""
                 CREATE TABLE IF NOT EXISTS policies (
@@ -42,6 +43,16 @@ class PolicyStore:
                 CREATE UNIQUE INDEX IF NOT EXISTS one_active_policy_per_task
                     ON policies(task_id) WHERE state = 'active';
             """)
+
+    def use_barrier(self, barrier):
+        """Activation and revocation wait for in-flight effects (core/barrier.py)."""
+        self._barrier = barrier
+
+    def _change(self):
+        """Exclusive side of the effect barrier, taken before the store lock."""
+        from contextlib import nullcontext
+
+        return self._barrier.exclusive() if self._barrier is not None else nullcontext()
 
     def close(self):
         with self._lock:
@@ -138,7 +149,7 @@ class PolicyStore:
     ):
         if approver.principal_type != "human":
             raise PermissionError("Activation requires a trusted human approver")
-        with self._transaction():
+        with self._change(), self._transaction():
             doc = self._require(policy_id, version, "pending_confirmation", expected_revision)
             if doc.task_id != authorized_task_id:
                 raise PermissionError("Approver is not authorized for the policy task")
@@ -170,7 +181,7 @@ class PolicyStore:
     def revoke(self, policy_id, version, *, expected_revision, approver, authorized_task_id):
         if approver.principal_type != "human":
             raise PermissionError("Revocation requires a trusted human approver")
-        with self._transaction():
+        with self._change(), self._transaction():
             doc = self._require(policy_id, version, "active", expected_revision)
             if doc.task_id != authorized_task_id:
                 raise PermissionError("Approver is not authorized for the policy task")
