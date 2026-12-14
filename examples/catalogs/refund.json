@@ -1,0 +1,17 @@
+{
+  "catalog_version": 1,
+  "scenario": "refund",
+  "task_id": "task_refund_demo",
+  "roles": ["lookup_agent", "review_agent", "refund_agent"],
+  "resources": [
+    {"resource_id": "order_db", "kind": "dataset", "classification": "restricted",
+     "fields": ["amount", "card_last4", "customer_email", "customer_id", "order_id", "status"]},
+    {"resource_id": "artifact_refund_review", "kind": "artifact", "classification": "internal",
+     "fields": ["amount", "decision", "order_id"]}
+  ],
+  "tools": [
+    {"tool_id": "tool_refund", "actions": ["invoke"], "side_effect": "external",
+     "parameters": ["amount", "order_id"]}
+  ],
+  "recipients": []
+}

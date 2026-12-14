@@ -1,0 +1,24 @@
+{
+  "catalog_version": 1,
+  "scenario": "salary",
+  "task_id": "task_salary_demo",
+  "roles": ["analysis_agent", "report_agent", "delivery_agent"],
+  "resources": [
+    {"resource_id": "salary_dataset", "kind": "dataset", "classification": "restricted",
+     "fields": ["department", "employee_id", "employee_name", "salary"]},
+    {"resource_id": "artifact_department_aggregate", "kind": "artifact", "classification": "internal",
+     "fields": ["average_salary", "department"]},
+    {"resource_id": "artifact_department_salary_report", "kind": "artifact", "classification": "internal",
+     "fields": ["average_salary", "department"]}
+  ],
+  "tools": [
+    {"tool_id": "tool_salary_aggregate", "actions": ["aggregate"], "side_effect": "read",
+     "parameters": ["fields", "group_by"]},
+    {"tool_id": "tool_simulated_email", "actions": ["send_report"], "side_effect": "external",
+     "parameters": ["subject"]}
+  ],
+  "recipients": [
+    {"recipient_id": "recipient_finance_manager", "channels": ["email"]},
+    {"recipient_id": "recipient_external_analyst", "channels": ["email"]}
+  ]
+}
