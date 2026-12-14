@@ -84,11 +84,14 @@ def test_tampering_is_detected_and_the_log_refuses_to_continue(db, tamper):
         AuditLog(db)
 
 
-def test_a_second_writer_cannot_fork_the_chain(db):
+def test_two_writers_extend_one_chain(db):
     one, two = AuditLog(db), AuditLog(db)
     one.append(event(1))
-    with pytest.raises(RuntimeError):
-        two.append(event(2))
+    two.append(event(2))
+    one.append(event(3))
+    for log in (one, two):
+        assert [e.decision_id for e in log.snapshot()] == ["dec_1", "dec_2", "dec_3"]
+        assert log.verify() == [] and log.head == one.head
     one.close()
     two.close()
 

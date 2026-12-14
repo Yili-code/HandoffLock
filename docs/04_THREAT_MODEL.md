@@ -51,7 +51,7 @@ Tool Gateway 執行前會重新評估一次（recheck），再消耗 nonce、呼
 
 | 情況 | 為什麼還在 | 目前的緩解 |
 |---|---|---|
-| Gateway 與管理介面在不同程序（S3 的 HTTP 模式） | barrier 只在一個程序內有效 | 撤銷必須送到 Gateway 程序執行；token TTL 5 秒 |
+| 兩個 Gateway 程序共用同一個 `state_dir` | barrier 只在一個程序內有效：A 撤銷時，B 正在 recheck 與 handler 之間的那一筆不會等 | B 的下一次 recheck 會讀到撤銷（`tests/test_concurrency.py`）；建議一個狀態檔只跑一個 Gateway 程序，撤銷送到該程序；token TTL 5 秒 |
 | Handler 呼叫外部服務後才被撤銷 | 效果已經在外部發生，無法收回 | 撤銷會等這筆完成才返回，管理者看到的順序是真實的 |
 | Handler 很慢 | 撤銷要等它結束 | 屬安全優先取捨；handler 應設逾時 |
 | 手動修改 SQLite 狀態檔 | 繞過所有鎖與 barrier | 屬受信任的系統管理範圍；audit 雜湊鏈可發現竄改 |

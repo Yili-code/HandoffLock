@@ -86,27 +86,45 @@ class AuditLog:
     @property
     def head(self) -> str:
         with self._lock:
+            self._catch_up()
             return self._head
+
+    def _catch_up(self):
+        """Take in events another process appended to the same file; they must
+        continue this log's chain, or the log refuses to go on."""
+        if self._db is None:
+            return
+        rows = self._db.query("SELECT seq, body, prev_hash, hash FROM audit_events WHERE seq > ? ORDER BY seq",
+                              (len(self._events),))
+        for seq, body, prev_hash, digest_value in rows:
+            if seq != len(self._events) + 1 or prev_hash != self._head or chain_hash(prev_hash, body) != digest_value:
+                raise RuntimeError(f"audit chain is broken at event {seq}")
+            self._events.append(event_from_json(body))
+            self._bodies.append(body)
+            self._head = digest_value
 
     def append(self, event: AuditEvent) -> None:
         body = event_json(event)
         with self._lock:
-            new_head = chain_hash(self._head, body)
-            if self._db is not None:
-                with self._db.transaction():
-                    last = self._db.query("SELECT hash FROM audit_events ORDER BY seq DESC LIMIT 1")
-                    if (last[0][0] if last else GENESIS) != self._head:
-                        raise RuntimeError("audit log was written by someone else")
-                    self._db.execute(
-                        "INSERT INTO audit_events (seq, body, prev_hash, hash) VALUES (?, ?, ?, ?)",
-                        (len(self._events) + 1, body, self._head, new_head),
-                    )
+            if self._db is None:
+                self._head = chain_hash(self._head, body)
+                self._events.append(event)
+                self._bodies.append(body)
+                return
+            with self._db.transaction():
+                self._catch_up()
+                new_head = chain_hash(self._head, body)
+                self._db.execute(
+                    "INSERT INTO audit_events (seq, body, prev_hash, hash) VALUES (?, ?, ?, ?)",
+                    (len(self._events) + 1, body, self._head, new_head),
+                )
             self._events.append(event)
             self._bodies.append(body)
             self._head = new_head
 
     def snapshot(self) -> tuple[AuditEvent, ...]:
         with self._lock:
+            self._catch_up()
             return tuple(self._events)
 
     def verify(self) -> list[str]:

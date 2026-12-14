@@ -64,12 +64,27 @@ class Registry:
                          "kind TEXT NOT NULL, identifier TEXT NOT NULL, enabled INTEGER NOT NULL, "
                          "PRIMARY KEY (kind, identifier))")
         self._db.execute("CREATE TABLE IF NOT EXISTS registry_meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL)")
-        for kind, identifier, enabled in self._db.query("SELECT kind, identifier, enabled FROM registry_overrides"):
-            table = self._table(kind)
-            if identifier in table:
-                table[identifier] = table[identifier].model_copy(update={"enabled": bool(enabled)})
+        self._version = 0
+        self._sync()
+
+    def _stored_version(self):
         rows = self._db.query("SELECT value FROM registry_meta WHERE key = 'version'")
-        self._version = rows[0][0] if rows else 1
+        return rows[0][0] if rows else 1
+
+    def _sync(self):
+        """Pick up changes another process made to the same state file."""
+        if self._db is None:
+            return
+        with self._lock:
+            stored = self._stored_version()
+            if stored == self._version:
+                return
+            for kind, identifier, enabled in self._db.query(
+                    "SELECT kind, identifier, enabled FROM registry_overrides"):
+                table = self._table(kind)
+                if identifier in table:
+                    table[identifier] = table[identifier].model_copy(update={"enabled": bool(enabled)})
+            self._version = stored
 
     def _table(self, kind):
         return {"resource": self._resources, "recipient": self._recipients, "tool": self._tools}[kind]
@@ -77,6 +92,7 @@ class Registry:
     @property
     def version(self) -> int:
         with self._lock:
+            self._sync()
             return self._version
 
     def set_enabled(self, kind: Literal["resource", "recipient", "tool"], identifier, enabled: bool):
@@ -92,7 +108,9 @@ class Registry:
                     self._db.execute("INSERT OR REPLACE INTO registry_overrides VALUES (?, ?, ?)",
                                      (kind, identifier, int(bool(enabled))))
                     self._db.execute("INSERT OR REPLACE INTO registry_meta VALUES ('version', ?)",
-                                     (self._version + 1,))
+                                     (self._stored_version() + 1,))
+                self._sync()
+                return
             table[identifier] = table[identifier].model_copy(update={"enabled": bool(enabled)})
             self._version += 1
 
@@ -113,10 +131,13 @@ class Registry:
         return result
 
     def resource(self, resource_id):
+        self._sync()
         return self._resources.get(resource_id)
 
     def recipient(self, recipient_id):
+        self._sync()
         return self._recipients.get(recipient_id)
 
     def tool(self, tool_id):
+        self._sync()
         return self._tools.get(tool_id)
