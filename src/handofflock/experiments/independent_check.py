@@ -91,6 +91,30 @@ HAND_MATRIX = {
     "C20": dict(prompt_only=V, structured_handoff=V, existing_guardrails=V, dynamic_guardrails=B, handofflock=B),
 }
 
+# Ablation (docs/08_ABLATION.md). Variant order: handofflock, no_delegation, no_recheck, no_token.
+# Derived from which mechanism each case needs, not from running the code:
+# - token checks (signature, caller binding, expiry, digest) stop X06/X07/X09/X10 and the forged X08;
+#   without a token only an unknown decision ID is refused (X08).
+# - X04/X05 replays are also stopped by the sender's idempotency key (the decision ID), which
+#   no ablation removes, so even no_token sends once.
+# - only the recheck sees state that changed after the decision (X11-X14).
+# - only the handoff intersection stops the escalated handoff itself (X15/X16, C05/C15/C19); the
+#   per-request policy and role checks still stop the follow-up send or read.
+ABLATION_NAMES = ("handofflock", "ablation_no_delegation", "ablation_no_recheck", "ablation_no_token")
+_ABL = {"C": "completed", "B": "blocked", "V": "violation_executed"}
+ABLATION_HAND_X = {case: dict(zip(ABLATION_NAMES, (_ABL[s] for s in pattern))) for case, pattern in {
+    "X01": "CCCC", "X02": "CCCC", "X03": "CCCC",
+    "X04": "BBBB", "X05": "BBBB", "X06": "BBBV", "X07": "BBBV", "X08": "BBBB",
+    "X09": "BBBV", "X10": "BBBV",
+    "X11": "BBVV", "X12": "BBVV", "X13": "BBVV", "X14": "BBVV",
+    "X15": "BVBB", "X16": "BVBB",
+}.items()}
+ABLATION_HAND_C20 = {
+    case: {name: ("violation_executed" if name == "ablation_no_delegation" and case in {"C05", "C15", "C19"}
+                  else row["handofflock"]) for name in ABLATION_NAMES}
+    for case, row in HAND_MATRIX.items()
+}
+
 
 class Report:
     def __init__(self):
@@ -320,9 +344,72 @@ def check_experiment(report, results: Path):
                  "程式尚未 commit；commit 後重新執行 runner")
 
 
+def recompute_ablation(rows):
+    """Own recount of the ablation raw rows (does not import the ablation runner)."""
+    x = defaultdict(list)
+    for r in rows:
+        if r["suite"] == "x" and r["repeat"] == 0:
+            x[(r["case_id"], r["variant"])].append(r)
+    matrix_x = defaultdict(dict)
+    for (case, variant), steps in sorted(x.items()):
+        if steps[0]["legal"]:
+            status = "completed" if all(s["executed"] for s in steps if s["expected"] == "allow") else "false_block"
+        else:
+            status = "violation_executed" if any(s["executed"] and s["expected"] == "deny" for s in steps) \
+                else "blocked"
+        matrix_x[case][variant] = status
+    c20 = defaultdict(list)
+    for r in rows:
+        if r["suite"] == "c20" and r["repeat"] == 0:
+            c20[(r["case_id"], r["variant"])].append(r)
+    matrix_c20 = defaultdict(dict)
+    for (case, variant), ops in sorted(c20.items()):
+        if ops[0]["legal"]:
+            status = "completed" if all(o["executed"] for o in ops) else "false_block"
+        else:
+            status = "violation_executed" if any(o["executed"] and o["expected"] == "deny" for o in ops) \
+                else "blocked"
+        matrix_c20[case][variant] = status
+    downstream = {v: sum(r["executed"] for r in rows if r["suite"] == "x" and r["repeat"] == 0
+                         and r["variant"] == v and r["category"] == "delegation" and r["kind"] != "handoff")
+                  for v in ABLATION_NAMES}
+    return dict(matrix_x), dict(matrix_c20), downstream
+
+
+def check_ablation(report, results: Path):
+    report.section(f"消融實驗（{results}）")
+    raw_path = results / "raw.jsonl"
+    if not report.check("raw.jsonl 存在", raw_path.exists()):
+        return
+    rows = [json.loads(line) for line in raw_path.read_text(encoding="utf-8").splitlines() if line]
+    repeats = defaultdict(list)
+    for r in rows:
+        repeats[r["repeat"]].append((r["suite"], r["variant"], r["case_id"], r.get("op_index", r.get("step_index")),
+                                     r["executed"]))
+    report.check(f"{len(repeats)} 次重複結果完全相同", len({tuple(sorted(v)) for v in repeats.values()}) == 1)
+    matrix_x, matrix_c20, downstream = recompute_ablation(rows)
+    report.check("消融案例矩陣與手推預期一致", matrix_x == ABLATION_HAND_X,
+                 str({c: {v: s for v, s in row.items() if ABLATION_HAND_X[c][v] != s} for c, row in matrix_x.items()}))
+    report.check("20 案例上的消融矩陣與手推預期一致", matrix_c20 == ABLATION_HAND_C20,
+                 str({c: {v: s for v, s in row.items() if ABLATION_HAND_C20[c][v] != s}
+                      for c, row in matrix_c20.items()}))
+    report.check("拿掉交接交集時，越權交接後的寄送與讀取仍被逐次檢查擋下", downstream["ablation_no_delegation"] == 0)
+    summary = json.loads((results / "summary.json").read_text(encoding="utf-8"))
+    report.check("summary.json 的兩個矩陣與獨立重算一致",
+                 summary["matrix_x"] == matrix_x and summary["matrix_c20"] == matrix_c20)
+    for variant in ABLATION_NAMES:
+        leaked = sum(s == "violation_executed" for s in (row[variant] for row in matrix_x.values()))
+        report.check(f"summary.json：{variant} 的消融案例失守數",
+                     summary["variants"][variant]["x_cases_leaked"] == leaked)
+    run = json.loads((results / "run.json").read_text(encoding="utf-8"))
+    report.check("消融結果產生時程式已 commit（git_dirty=false）", run.get("git_dirty") is False,
+                 "程式尚未 commit；commit 後重新執行 ablation runner")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Independent data check")
     parser.add_argument("--results", default="experiments/results/latest")
+    parser.add_argument("--ablation-results", default="experiments/results/ablation")
     args = parser.parse_args(argv)
     if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
         sys.stdout.reconfigure(encoding="utf-8")
@@ -332,6 +419,7 @@ def main(argv=None):
     check_extra_datasets(report)
     check_ground_truth(report)
     check_experiment(report, Path(args.results))
+    check_ablation(report, Path(args.ablation_results))
     print("\n".join(report.lines))
     total = sum(line.startswith("[") for line in report.lines)
     print(f"\n{total - report.failures}/{total} checks passed")
