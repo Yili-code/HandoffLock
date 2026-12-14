@@ -1,0 +1,28 @@
+{
+  "policy_id": "pol_refund_demo",
+  "note": "Refunds up to NT$5,000 for returned orders; card and contact details never leave the order lookup.",
+  "rules": [
+    {"rule_id": "allow_order_lookup", "kind": "data_access", "effect": "allow",
+     "subject_roles": ["lookup_agent"], "requires_human_approval": false,
+     "actions": ["read"], "resource_ids": ["order_db"],
+     "allowed_fields": ["amount", "order_id", "status"],
+     "denied_fields": ["card_last4", "customer_email", "customer_id"],
+     "access_mode": "raw_allowed", "group_by_fields": [], "min_group_size": 1},
+    {"rule_id": "allow_review_artifact_read", "kind": "data_access", "effect": "allow",
+     "subject_roles": ["review_agent", "refund_agent"], "requires_human_approval": false,
+     "actions": ["resolve_artifact"], "resource_ids": ["artifact_refund_review"],
+     "allowed_fields": ["amount", "decision", "order_id"], "denied_fields": [],
+     "access_mode": "aggregate_only", "group_by_fields": [], "min_group_size": 1},
+    {"rule_id": "deny_order_db_downstream", "kind": "data_access", "effect": "deny",
+     "subject_roles": ["review_agent", "refund_agent"], "requires_human_approval": false,
+     "actions": ["read"], "resource_ids": ["order_db"],
+     "allowed_fields": [], "denied_fields": ["card_last4", "customer_email", "customer_id"],
+     "access_mode": "aggregate_only", "group_by_fields": [], "min_group_size": 1},
+    {"rule_id": "allow_refund_tool", "kind": "tool_execution", "effect": "allow",
+     "subject_roles": ["refund_agent"], "requires_human_approval": false,
+     "actions": ["invoke"], "tool_ids": ["tool_refund"], "max_side_effect": "external"},
+    {"rule_id": "cap_refund_amount", "kind": "parameter_limit", "effect": "deny",
+     "subject_roles": ["refund_agent"], "requires_human_approval": false,
+     "actions": ["invoke"], "tool_ids": ["tool_refund"], "parameter": "amount", "max_value": 5000}
+  ]
+}

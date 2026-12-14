@@ -56,6 +56,8 @@ Policy 使用 discriminated union，接受五種 rule：前四種決定「能做
 
 限制 subject 可 invoke 的 registry tool IDs 與最大 side-effect level。
 
+有副作用（`side_effect` 高於 `read`）的工具，只有在 Registry 中 `invoke` 是它**唯一**的動作時才能被 `invoke`（例如退款工具）；登錄了 `send_report` 的工具不能用 `invoke` 繞過收件者規則。效果一律經過 Tool Gateway 的單次憑證與執行前重新檢查。見 `10_SCENARIOS.md` 第 5 節。
+
 side-effect lattice：`none < read < write < external`。Child 的最大層級 MUST NOT 高於 parent。
 
 ### 3.3 `external_transfer`

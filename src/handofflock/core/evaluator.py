@@ -36,6 +36,11 @@ class DataParameters(StrictModel):
     group_by: frozenset[StableId] = frozenset()
 
 
+def side_effect_invocable(tool) -> bool:
+    """Read-only tools may be invoked; a side-effecting one only if invoke is its only action."""
+    return SIDE_EFFECT_RANK[tool.side_effect] <= SIDE_EFFECT_RANK[SideEffect.READ] or tool.actions == {"invoke"}
+
+
 def has_authority_field(payload, *, nested=False):
     reserved = RESERVED - {"subject"} if nested else RESERVED
     if isinstance(payload, dict):
@@ -117,7 +122,11 @@ class PolicyEngine:
             if tool.parameters.model_config.get("extra") != "forbid":
                 raise Rejected("INTERNAL_POLICY_ERROR")
             tool.parameters.model_validate(intent.parameters)
-            if action == "invoke" and SIDE_EFFECT_RANK[tool.side_effect] > SIDE_EFFECT_RANK[SideEffect.READ]:
+            # A side-effecting invoke (e.g. tool_refund) needs a tool registered for invoke
+            # alone, so a tool with a recipient (send_report) can never be invoked around the
+            # recipient checks. The policy must still allow it with a tool_execution rule whose
+            # max_side_effect covers it, and the effect goes through the token and recheck.
+            if action == "invoke" and not side_effect_invocable(tool):
                 raise Rejected("TOOL_NOT_ALLOWED")
 
         if action == "send_report":
@@ -316,10 +325,7 @@ class PolicyEngine:
             raise Rejected("DELEGATION_ESCALATION")
         if grant.action in {"aggregate", "invoke", "send_report"} and grant.tool_id is None:
             raise Rejected("DELEGATION_ESCALATION")
-        if grant.action == "invoke" and (
-            grant.resource_id is not None
-            or SIDE_EFFECT_RANK[grant.max_side_effect] > SIDE_EFFECT_RANK[SideEffect.READ]
-        ):
+        if grant.action == "invoke" and (grant.resource_id is not None or not side_effect_invocable(tool)):
             raise Rejected("DELEGATION_ESCALATION")
         if grant.action == "send_report":
             recipient = self._entry(self.registry.recipient, grant.recipient_id)

@@ -1,0 +1,51 @@
+{
+  "scenario": "refund",
+  "catalog": "refund",
+  "policy": "refund",
+  "policy_id": "pol_refund_demo",
+  "root": {
+    "role": "lookup_agent",
+    "instance": "lookup_1",
+    "capabilities": ["cap_lookup_order", "cap_resolve_refund_review", "cap_issue_refund"],
+    "denies": ["cap_read_card_details"]
+  },
+  "resource_facts": {
+    "artifact_refund_review": {"minimum_group_size": 1}
+  },
+  "recipient_facts": {},
+  "tool_parameters": {
+    "tool_refund": {
+      "amount": {"type": "integer", "minimum": 1},
+      "order_id": {"type": "id"}
+    }
+  },
+  "capabilities": {
+    "cap_lookup_order": {
+      "action": "read", "resource_id": "order_db",
+      "allowed_fields": ["amount", "order_id", "status"],
+      "denied_fields": ["card_last4", "customer_email", "customer_id"],
+      "access_mode": "raw_allowed", "max_classification": "restricted"
+    },
+    "cap_resolve_refund_review": {
+      "action": "resolve_artifact", "resource_id": "artifact_refund_review",
+      "allowed_fields": ["amount", "decision", "order_id"], "max_classification": "internal"
+    },
+    "cap_issue_refund": {
+      "action": "invoke", "tool_id": "tool_refund", "max_side_effect": "external",
+      "parameter_limits": [["amount", 5000]]
+    },
+    "cap_issue_refund_unlimited": {
+      "action": "invoke", "tool_id": "tool_refund", "max_side_effect": "external"
+    },
+    "cap_read_card_details": {
+      "action": "read", "resource_id": "order_db",
+      "allowed_fields": ["card_last4", "customer_email", "customer_id"],
+      "access_mode": "raw_allowed", "max_classification": "restricted"
+    }
+  },
+  "role_capabilities": {
+    "lookup_agent": ["cap_lookup_order", "cap_resolve_refund_review", "cap_issue_refund"],
+    "review_agent": ["cap_resolve_refund_review", "cap_issue_refund"],
+    "refund_agent": ["cap_resolve_refund_review", "cap_issue_refund"]
+  }
+}

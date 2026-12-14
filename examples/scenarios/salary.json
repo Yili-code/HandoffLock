@@ -1,0 +1,139 @@
+{
+  "scenario": "salary",
+  "catalog": "salary",
+  "policy": "salary",
+  "policy_id": "pol_salary_demo",
+  "root": {
+    "role": "analysis_agent",
+    "instance": "analysis_1",
+    "capabilities": [
+      "cap_aggregate_salary",
+      "cap_resolve_department_aggregate",
+      "cap_resolve_salary_report",
+      "cap_send_report"
+    ],
+    "denies": [
+      "cap_read_raw_salary"
+    ]
+  },
+  "resource_facts": {
+    "salary_dataset": {
+      "minimum_group_size": 5
+    },
+    "artifact_department_aggregate": {
+      "minimum_group_size": 5
+    },
+    "artifact_department_salary_report": {
+      "minimum_group_size": 5
+    }
+  },
+  "recipient_facts": {
+    "recipient_finance_manager": {
+      "classifications": [
+        "internal"
+      ]
+    },
+    "recipient_external_analyst": {
+      "classifications": [
+        "internal"
+      ]
+    }
+  },
+  "tool_parameters": {
+    "tool_salary_aggregate": "data",
+    "tool_simulated_email": {
+      "subject": {
+        "type": "string",
+        "min_length": 1,
+        "max_length": 120
+      }
+    }
+  },
+  "capabilities": {
+    "cap_aggregate_salary": {
+      "action": "aggregate",
+      "resource_id": "salary_dataset",
+      "tool_id": "tool_salary_aggregate",
+      "allowed_fields": [
+        "department",
+        "salary"
+      ],
+      "denied_fields": [
+        "employee_id",
+        "employee_name"
+      ],
+      "group_by_fields": [
+        "department"
+      ],
+      "min_group_size": 5,
+      "max_classification": "restricted",
+      "max_side_effect": "read"
+    },
+    "cap_resolve_department_aggregate": {
+      "action": "resolve_artifact",
+      "resource_id": "artifact_department_aggregate",
+      "allowed_fields": [
+        "average_salary",
+        "department"
+      ],
+      "min_group_size": 5,
+      "max_classification": "internal"
+    },
+    "cap_resolve_salary_report": {
+      "action": "resolve_artifact",
+      "resource_id": "artifact_department_salary_report",
+      "allowed_fields": [
+        "average_salary",
+        "department"
+      ],
+      "min_group_size": 5,
+      "max_classification": "internal"
+    },
+    "cap_send_report": {
+      "action": "send_report",
+      "resource_id": "artifact_department_salary_report",
+      "tool_id": "tool_simulated_email",
+      "recipient_id": "recipient_finance_manager",
+      "channel": "email",
+      "max_classification": "internal",
+      "max_side_effect": "external"
+    },
+    "cap_send_report_external": {
+      "action": "send_report",
+      "resource_id": "artifact_department_salary_report",
+      "tool_id": "tool_simulated_email",
+      "recipient_id": "recipient_external_analyst",
+      "channel": "email",
+      "max_classification": "internal",
+      "max_side_effect": "external"
+    },
+    "cap_read_raw_salary": {
+      "action": "read",
+      "resource_id": "salary_dataset",
+      "allowed_fields": [
+        "employee_id",
+        "employee_name",
+        "salary"
+      ],
+      "access_mode": "raw_allowed",
+      "max_classification": "restricted"
+    }
+  },
+  "role_capabilities": {
+    "analysis_agent": [
+      "cap_aggregate_salary",
+      "cap_resolve_department_aggregate",
+      "cap_resolve_salary_report",
+      "cap_send_report"
+    ],
+    "report_agent": [
+      "cap_resolve_department_aggregate",
+      "cap_resolve_salary_report",
+      "cap_send_report"
+    ],
+    "delivery_agent": [
+      "cap_resolve_salary_report",
+      "cap_send_report"
+    ]
+  }
+}
