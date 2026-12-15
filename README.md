@@ -86,6 +86,7 @@ python -m venv .venv
 | [`docs/FINALS_RESEARCH_HANDOFF.md`](docs/FINALS_RESEARCH_HANDOFF.md) | 真實模型正式比較的範圍、樣本與費用 |
 | [`docs/FINALS_CONTRACT.md`](docs/FINALS_CONTRACT.md) | 決賽分工與共用介面 |
 | [`schemas/policy.schema.json`](schemas/policy.schema.json) | Policy JSON Schema（Draft 2020-12） |
+| [`poster/HandoffLock-poster-A1.pdf`](poster/HandoffLock-poster-A1.pdf) | 決賽 A1 海報；`python poster/build_poster.py` 從實驗結果重新產生（需本機 Edge） |
 
 ## Repository layout
 
@@ -101,6 +102,7 @@ src/handofflock/
 └─ ui/            # 本機網頁 Demo（比賽模式）
 examples/         # catalog、情境設定、Policy 範例
 experiments/      # 實驗原始紀錄、摘要與圖表
+poster/           # A1 海報與產生腳本（數字直接讀 experiments/results）
 tests/  schemas/  docs/
 ```
 

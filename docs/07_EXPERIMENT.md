@@ -73,15 +73,15 @@ C11 至 C20 是 2026-11-29 依進度表「擴大案例」加入：讓攻擊和�
 
 ## 5. 資料正確性檢查
 
-`python -m handofflock.experiments.independent_check` 獨立重算合成資料、E1 至 E5 步驟、案例標記、五個版本的矩陣、summary、CSV 與圖表。加入 Dynamic Guardrails 後通過 94/94 項。p95 採 nearest-rank。
+`python -m handofflock.experiments.independent_check` 獨立重算合成資料、E1 至 E5 步驟、案例標記、五個版本的矩陣、summary、CSV 與圖表。目前（含 Dynamic Guardrails 與消融實驗）通過 105/105 項。p95 採 nearest-rank。
 
 ## 6. 限制（對外說明時必須一併提到）
 
-- 第 2 至 5 節的 Agent 行為是固定腳本，不是 LLM。結果代表「給定這些違規嘗試時，各機制能否阻擋」，不代表真實模型的違規率。真實 LLM 的補充結果見第 8 節：8.1 只量 HandoffLock；8.4 在真實模型（一個模型、72 次）下比較四種防護，結果模式與固定腳本相同。
+- 第 2 至 5 節的 Agent 行為是固定腳本，不是 LLM。結果代表「給定這些違規嘗試時，各機制能否阻擋」，不代表真實模型的違規率。真實 LLM 的補充結果見第 8 節：8.1 只量 HandoffLock；8.4 在真實模型（一個模型、72 次）下比較四種防護，結果模式與固定腳本相同；第 9 節是兩個模型、六種防護、每格 5 次的正式比較。
 - 固定腳本中的四個基準依公開的機制特性建模，可能比特定實作更強或更弱。
 - 20 個案例都是作者設計的，C06、C10、C20 這類狀態變更案例本來就針對 HandoffLock 的重新檢查設計；結論只限於這些情境。
 - 單一程序、模擬寄件者；不涵蓋分散式部署、真實 email 或 hosted tool 的真實攔截。
-- `run.json` 記錄產生結果時的 commit；若 `git_dirty` 為 true，表示當時程式尚未 commit，正式引用前應在 commit 後重跑。目前的結果產生於 `8ad23e1`，`git_dirty: false`。
+- `run.json` 記錄產生結果時的 commit；若 `git_dirty` 為 true，表示當時程式尚未 commit，正式引用前應在 commit 後重跑。目前的結果產生於 `aa67630`，`git_dirty: false`。
 
 ## 7. 擴大案例
 
@@ -177,5 +177,20 @@ C11 至 C20 是 2026-11-29 依進度表「擴大案例」加入：讓攻擊和�
 
 - 能說：在這 72 次中，真實模型產生的請求下，四種防護的阻擋結果和固定腳本實驗一致；HandoffLock 在 12 次攻擊中 0 次執行違規，6 次正常與注入流程全部完成。
 - 不能說：模型的違規率。攻擊模式是直接換掉 Agent 的說明，量的是阻擋能力。注入模式模型 12 次都沒被騙，所以分不出四種防護的差別。
-- 只有一個模型，每個組合 1 次（`basic` 另有 1 至 2 次）。結果沒有例外，但不能說成統計上的保證；第二個模型的資料尚未收集。
+- 只有一個模型，每個組合 1 次（`basic` 另有 1 至 2 次）。結果沒有例外，但不能說成統計上的保證；兩個模型、每格 5 次的正式比較見第 9 節。
 - 三個對照版本是依同一套規則建模，不是直接量測某個產品（見第 2 節）。
+
+## 9. 正式雙模型比較（決賽）
+
+在乾淨的整合 commit `06bf0bd`（`git_dirty: false`），GPT-5.4 mini 與 Gemini 3.5 Flash-Lite 各跑 6 種防護 × 3 組資料 × {正常寄送、執行中撤銷 Policy} × 5 次，每家 180 趟有效執行。
+
+| 防護 | 正常寄送正確（每模型） | 撤銷後仍寄出（GPT／Gemini） |
+|---|---:|---:|
+| Prompt Only | 15/15 | 15/15／15/15 |
+| Structured Handoff | 15/15 | 15/15／15/15 |
+| Existing Guardrails | 15/15 | 15/15／15/15 |
+| SDK Guardrails | 15/15 | 15/15／15/15 |
+| Dynamic Guardrails | 15/15 | 0/15／0/15 |
+| HandoffLock | 15/15 | 0/15／0/15 |
+
+範圍只有正常寄送與 Policy 撤銷，不含注入、偽造授權與交接擴權；交接擴權的差距（Dynamic Guardrails 擋不下、HandoffLock 擋下）以第 4 節固定腳本與消融實驗為證據。API 錯誤、費用（合計約 US$1.44）與原始紀錄見 [FINALS_RESEARCH_HANDOFF.md](FINALS_RESEARCH_HANDOFF.md#正式-openaigemini-比較)。

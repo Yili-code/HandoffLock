@@ -8,3 +8,6 @@ __pycache__/
 .coverage
 htmlcov/
 *.egg-info/
+
+# Poster preview image (regenerate with poster/build_poster.py)
+poster/*.png

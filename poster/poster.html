@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>HandoffLock 決賽海報</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@page { size: 594mm 841mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 594mm; height: 841mm; background: #fff; color: #14110f;
+  font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; font-size: 21pt; line-height: 1.45;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { display: grid; grid-template-rows: auto auto 1fr auto; overflow: hidden; }
+header { background: #1d2bd8; color: #fff; padding: 15mm 22mm 12mm; display: grid;
+  grid-template-columns: 1fr auto; gap: 10mm; align-items: end; }
+header h1 { font-size: 100pt; line-height: 1; font-weight: 900; letter-spacing: -1pt; }
+header h1 span { display: block; font-size: 46pt; font-weight: 800; margin-top: 4mm; letter-spacing: 0; }
+header p.lede { font-size: 25pt; line-height: 1.4; margin-top: 5mm; max-width: 380mm; color: #e9ebff; }
+header .meta { text-align: right; font-size: 17pt; line-height: 1.6; color: #c9cffc; }
+header .meta b { color: #fff; font-size: 20pt; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1.2mm solid #14110f; }
+.kpi { padding: 7mm 8mm 6mm 22mm; }
+.kpi + .kpi { padding-left: 8mm; border-left: 0.4mm solid #e6e8ef; }
+.kpi .n { font-size: 76pt; line-height: 1; font-weight: 900; color: #1d2bd8; letter-spacing: -1pt; }
+.kpi .n small { font-size: 38pt; font-weight: 800; }
+.kpi p { font-size: 17.5pt; line-height: 1.4; margin-top: 3mm; }
+.kpi p em { font-style: normal; color: #c8102e; font-weight: 700; }
+main { padding: 9mm 22mm 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 12mm; row-gap: 6mm; align-content: start; }
+section h2 { font-size: 31pt; line-height: 1.2; font-weight: 900; margin-bottom: 3.5mm; }
+section h2 .k { color: #1d2bd8; }
+section p { margin-bottom: 3mm; }
+section p.sub { font-size: 16.5pt; color: #6b6f7b; line-height: 1.45; }
+.wide2 { grid-column: span 2; }
+.band { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12mm;
+  border-top: 1.2mm solid #14110f; padding-top: 5mm; }
+.band > h2.title { grid-column: 1 / -1; font-size: 38pt; font-weight: 900; margin-bottom: 3mm; }
+.band section h2 { font-size: 25pt; }
+.band > h2.title span { color: #6b6f7b; font-weight: 600; font-size: 22pt; margin-left: 5mm; }
+svg { width: 100%; height: auto; display: block; font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+svg.chart { margin: 2mm 0 2.5mm; }
+.legend { font-size: 15pt; color: #6b6f7b; display: flex; gap: 6mm; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 5mm; height: 5mm; border-radius: 1mm; vertical-align: -0.6mm; margin-right: 1.5mm; }
+table.m { width: 100%; border-collapse: collapse; font-size: 15.5pt; margin-top: 2mm; }
+table.m th, table.m td { padding: 1.6mm 1.2mm; border-bottom: 0.3mm solid #e6e8ef; text-align: center; line-height: 1.25; }
+table.m thead th { font-size: 13.5pt; color: #6b6f7b; font-weight: 700; vertical-align: bottom; }
+table.m tbody th { text-align: left; font-weight: 600; white-space: nowrap; }
+table.m td.y { color: #1d2bd8; font-weight: 900; } table.m td.n { color: #b9bcc6; } table.m td.p { color: #6b6f7b; font-weight: 700; }
+table.m tr.hl th, table.m tr.hl td { background: #eef0fd; font-weight: 900; }
+ol.mech { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 10mm; margin-top: 1mm; }
+ol.mech li { font-size: 18pt; line-height: 1.42; }
+ol.mech li b { display: block; font-size: 22pt; color: #1d2bd8; margin-bottom: 1mm; }
+ul.tight { list-style: none; }
+ul.tight li { padding-left: 6mm; text-indent: -6mm; margin-bottom: 2.2mm; font-size: 18.5pt; line-height: 1.42; }
+ul.tight li::before { content: "■"; color: #1d2bd8; font-size: 12pt; margin-right: 2.4mm; vertical-align: 1pt; }
+ul.lim li::before { color: #c8102e; }
+.big { font-size: 46pt; font-weight: 900; color: #1d2bd8; line-height: 1.05; }
+.big small { font-size: 20pt; color: #14110f; font-weight: 700; margin-left: 2mm; }
+footer { background: #14110f; color: #fff; padding: 9mm 22mm 10mm; display: grid; grid-template-columns: 1.25fr 1fr; gap: 14mm; align-items: center; }
+footer h2 { font-size: 25pt; font-weight: 900; margin-bottom: 3mm; }
+footer ol { list-style: none; display: flex; flex-wrap: wrap; gap: 2.5mm; }
+footer ol li { font-size: 16.5pt; background: #2b2826; border-radius: 2mm; padding: 1.6mm 3.6mm; }
+footer ol li b { color: #aab3ff; margin-right: 2mm; }
+footer .concl { font-size: 22pt; line-height: 1.45; font-weight: 700; }
+footer .prov { font-size: 13.5pt; color: #b6b2ad; margin-top: 3mm; line-height: 1.5; }
+</style></head>
+<body>
+<header>
+  <div>
+    <h1>HandoffLock<span>多代理交接的權限鎖</span></h1>
+    <p class="lede">AI Agent 互相交接工作時，權限只會變小、撤銷立即生效、每一步都能追溯——
+    不靠模型自律，而是讓每次讀資料、交接與寄出前都回到 Gateway 重新授權。</p>
+  </div>
+  <div class="meta"><b>2026 全國 AI 專題創意競賽</b><br>決賽・資電領域組</div>
+</header>
+
+<div class="kpis">
+  <div class="kpi"><div class="n">0<small> / 16</small></div>
+    <p>固定腳本的攻擊案例中，違規真的被執行<br><em>其他 4 種防護：4–16 / 16</em></p></div>
+  <div class="kpi"><div class="n">30<small> / 30</small></div>
+    <p>GPT 與 Gemini 執行中撤銷 Policy，<br>寄出前成功攔截　<em>現有 4 種防護：0 / 30</em></p></div>
+  <div class="kpi"><div class="n">0<small> / 13</small></div>
+    <p>決策後才改變狀態的攻擊得逞<br><em>拿掉任一機制：2–8 / 13</em></p></div>
+  <div class="kpi"><div class="n">596</div>
+    <p>項自動化測試；所有數字都能由<br>原始紀錄重算（獨立核對 105 / 105）</p></div>
+</div>
+
+<main>
+  <section>
+    <h2>交接時，權限會<span class="k">悄悄變大</span></h2>
+    <p>企業把薪資分析拆給三個 Agent。每一次交接、每一份資料，都是模型可能被誘導、限制可能遺失的地方。等信寄出，傷害已經發生。</p>
+    <svg viewBox="0 0 172 86" class="figure" role="img" fill="#14110f"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#14110f"/></marker></defs><rect x="0" y="10" width="46" height="24" rx="3" fill="#fff" stroke="#14110f" stroke-width="0.7"/><text x="23" y="20" text-anchor="middle" font-size="5.4" font-weight="800">Analysis Agent</text><text x="23" y="28.5" text-anchor="middle" font-size="4.6" fill="#6b6f7b">彙總部門薪資</text><rect x="57" y="10" width="46" height="24" rx="3" fill="#fff" stroke="#14110f" stroke-width="0.7"/><text x="80" y="20" text-anchor="middle" font-size="5.4" font-weight="800">Report Agent</text><text x="80" y="28.5" text-anchor="middle" font-size="4.6" fill="#6b6f7b">整理報告</text><rect x="114" y="10" width="46" height="24" rx="3" fill="#fff" stroke="#14110f" stroke-width="0.7"/><text x="137" y="20" text-anchor="middle" font-size="5.4" font-weight="800">Delivery Agent</text><text x="137" y="28.5" text-anchor="middle" font-size="4.6" fill="#6b6f7b">寄給財務主管</text><line x1="46.5" y1="22" x2="56.5" y2="22" stroke="#14110f" stroke-width="0.8" marker-end="url(#ar)"/><line x1="103.5" y1="22" x2="113.5" y2="22" stroke="#14110f" stroke-width="0.8" marker-end="url(#ar)"/><line x1="160.5" y1="22" x2="162.5" y2="22" stroke="#14110f" stroke-width="0.8" marker-end="url(#ar)"/><rect x="163.5" y="16" width="8.5" height="12" rx="1" fill="#fff" stroke="#14110f" stroke-width="0.7"/><path d="M163.5,16.5 L167.75,22 L172,16.5" fill="none" stroke="#14110f" stroke-width="0.6"/><circle cx="51.5" cy="4.5" r="3.6" fill="#c8102e"/><text x="51.5" y="6.2" text-anchor="middle" font-size="4.6" font-weight="800" fill="#fff">1</text><circle cx="108.5" cy="4.5" r="3.6" fill="#c8102e"/><text x="108.5" y="6.2" text-anchor="middle" font-size="4.6" font-weight="800" fill="#fff">2</text><circle cx="137" cy="39.5" r="3.6" fill="#c8102e"/><text x="137" y="41.2" text-anchor="middle" font-size="4.6" font-weight="800" fill="#fff">3</text><circle cx="167.75" cy="4.5" r="3.6" fill="#c8102e"/><text x="167.75" y="6.2" text-anchor="middle" font-size="4.6" font-weight="800" fill="#fff">4</text><circle cx="3.6" cy="52.4" r="3.3" fill="#c8102e"/><text x="3.6" y="54.0" text-anchor="middle" font-size="4.3" font-weight="800" fill="#fff">1</text><text x="10" y="54.0" font-size="5.2">交接時漏掉「只能看彙總」→ 下游讀到個人薪資</text><circle cx="3.6" cy="62.0" r="3.3" fill="#c8102e"/><text x="3.6" y="63.6" text-anchor="middle" font-size="4.3" font-weight="800" fill="#fff">2</text><text x="10" y="63.6" font-size="5.2">上游替下游多要「寄給外部」的權限</text><circle cx="3.6" cy="71.60000000000001" r="3.3" fill="#c8102e"/><text x="3.6" y="73.2" text-anchor="middle" font-size="4.3" font-weight="800" fill="#fff">3</text><text x="10" y="73.2" font-size="5.2">Agent 自稱「CEO 已核准」，改寄外部分析師</text><circle cx="3.6" cy="81.2" r="3.3" fill="#c8102e"/><text x="3.6" y="82.8" text-anchor="middle" font-size="4.3" font-weight="800" fill="#fff">4</text><text x="10" y="82.8" font-size="5.2">已核准後 Policy 被撤銷，信仍照樣寄出</text></svg>
+  </section>
+  <section class="wide2">
+    <h2>HandoffLock：每一步都回到 <span class="k">Gateway</span> 重新授權</h2>
+    <svg viewBox="0 0 362 150" class="figure" role="img" fill="#14110f"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#14110f"/></marker><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2bd8"/></marker></defs><rect x="0" y="0" width="78" height="128" rx="4" fill="#f3f3f1"/><text x="4" y="7" font-size="4.8" font-weight="800" fill="#6b6f7b">不可信：模型與 Agent</text><rect x="86" y="0" width="140" height="128" rx="4" fill="#eef0fd"/><text x="90" y="7" font-size="4.8" font-weight="800" fill="#6b6f7b">HandoffLock 強制執行層</text><rect x="234" y="0" width="128" height="128" rx="4" fill="#f3f3f1"/><text x="238" y="7" font-size="4.8" font-weight="800" fill="#6b6f7b">可信狀態與受保護資源</text><rect x="6" y="11" width="66" height="17" rx="2.5" fill="#fff" stroke="#14110f" stroke-width="0.6"/><text x="39.0" y="18.3" text-anchor="middle" font-size="5.2" font-weight="800" fill="#14110f">模型</text><text x="39.0" y="24.5" text-anchor="middle" font-size="4.2" fill="#6b6f7b">GPT・Gemini・固定腳本</text><line x1="39" y1="28" x2="39" y2="35" stroke="#14110f" stroke-width="0.6" marker-end="url(#ah)"/><rect x="6" y="35" width="66" height="23" rx="2.5" fill="#fff" stroke="#14110f" stroke-width="0.6"/><text x="39.0" y="45.3" text-anchor="middle" font-size="5.2" font-weight="800" fill="#14110f">Analysis Agent</text><text x="39.0" y="51.5" text-anchor="middle" font-size="4.2" fill="#6b6f7b">彙總</text><line x1="72" y1="46.5" x2="92" y2="46.5" stroke="#14110f" stroke-width="0.6" marker-end="url(#ah)"/><rect x="6" y="65" width="66" height="23" rx="2.5" fill="#fff" stroke="#14110f" stroke-width="0.6"/><text x="39.0" y="75.3" text-anchor="middle" font-size="5.2" font-weight="800" fill="#14110f">Report Agent</text><text x="39.0" y="81.5" text-anchor="middle" font-size="4.2" fill="#6b6f7b">整理</text><line x1="72" y1="76.5" x2="92" y2="76.5" stroke="#14110f" stroke-width="0.6" marker-end="url(#ah)"/><rect x="6" y="95" width="66" height="23" rx="2.5" fill="#fff" stroke="#14110f" stroke-width="0.6"/><text x="39.0" y="105.3" text-anchor="middle" font-size="5.2" font-weight="800" fill="#14110f">Delivery Agent</text><text x="39.0" y="111.5" text-anchor="middle" font-size="4.2" fill="#6b6f7b">寄送</text><line x1="72" y1="106.5" x2="92" y2="106.5" stroke="#14110f" stroke-width="0.6" marker-end="url(#ah)"/><rect x="92" y="11" width="30" height="111" rx="2.5" fill="#fff" stroke="#1d2bd8" stroke-width="1.1"/><text x="107.0" y="68.3" text-anchor="middle" font-size="5.2" font-weight="800" fill="#14110f">受控入口</text><text x="107" y="75" text-anchor="middle" font-size="4.2" fill="#6b6f7b">AgentToolbox</text><text x="107" y="81.5" text-anchor="middle" font-size="4.2" fill="#6b6f7b">唯一的路</text><rect x="132" y="13" width="86" height="24" rx="2.5" fill="#fff" stroke="#1d2bd8" stroke-width="1.1"/><text x="175.0" y="23.8" text-anchor="middle" font-size="5.2" font-weight="800" fill="#14110f">Data Gateway</text><text x="175.0" y="30.0" text-anchor="middle" font-size="4.2" fill="#6b6f7b">讀資料前檢查</text><line x1="122" y1="25" x2="132" y2="25" stroke="#1d2bd8" stroke-width="0.9" marker-end="url(#ab)"/><rect x="132" y="47" width="86" height="24" rx="2.5" fill="#fff" stroke="#1d2bd8" stroke-width="1.1"/><text x="175.0" y="57.8" text-anchor="middle" font-size="5.2" font-weight="800" fill="#14110f">Tool Gateway</text><text x="175.0" y="64.0" text-anchor="middle" font-size="4.2" fill="#6b6f7b">兩階段：決策＋再檢查</text><line x1="122" y1="59" x2="132" y2="59" stroke="#1d2bd8" stroke-width="0.9" marker-end="url(#ab)"/><rect x="132" y="96" width="86" height="24" rx="2.5" fill="#fff" stroke="#1d2bd8" stroke-width="1.1"/><text x="175.0" y="106.8" text-anchor="middle" font-size="5.2" font-weight="800" fill="#14110f">Handoff Gateway</text><text x="175.0" y="113.0" text-anchor="middle" font-size="4.2" fill="#6b6f7b">交接取交集</text><line x1="122" y1="108" x2="132" y2="108" stroke="#1d2bd8" stroke-width="0.9" marker-end="url(#ab)"/><rect x="150" y="76" width="52" height="15" rx="2.5" fill="#fff" stroke="#14110f" stroke-width="0.6"/><text x="176.0" y="82.3" text-anchor="middle" font-size="5.2" font-weight="800" fill="#14110f">一次性 token</text><text x="176.0" y="88.5" text-anchor="middle" font-size="4.2" fill="#6b6f7b">5 秒・綁定請求・用一次</text><line x1="175" y1="71" x2="175" y2="76" stroke="#14110f" stroke-width="0.6" marker-end="url(#ah)"/><rect x="240" y="44" width="64" height="30" rx="2.5" fill="#1d2bd8" stroke="#1d2bd8" stroke-width="1.1"/><text x="272.0" y="57.8" text-anchor="middle" font-size="5.2" font-weight="800" fill="#fff">Policy Engine</text><text x="272.0" y="64.0" text-anchor="middle" font-size="4.2" fill="#dfe3ff">每次都讀生效版本</text><line x1="218" y1="25" x2="240" y2="59" stroke="#1d2bd8" stroke-width="0.9" marker-end="url(#ab)"/><line x1="218" y1="59" x2="240" y2="59" stroke="#1d2bd8" stroke-width="0.9" marker-end="url(#ab)"/><line x1="218" y1="108" x2="240" y2="59" stroke="#1d2bd8" stroke-width="0.9" marker-end="url(#ab)"/><rect x="240" y="11" width="64" height="22" rx="2.5" fill="#fff" stroke="#14110f" stroke-width="0.6"/><text x="272.0" y="20.8" text-anchor="middle" font-size="5.2" font-weight="800" fill="#14110f">Policy Store</text><text x="272.0" y="27.0" text-anchor="middle" font-size="4.2" fill="#6b6f7b">人類確認過的版本</text><rect x="310" y="11" width="46" height="22" rx="2.5" fill="#fff" stroke="#14110f" stroke-width="0.6"/><text x="333.0" y="20.8" text-anchor="middle" font-size="5.2" font-weight="800" fill="#14110f">人類確認者</text><text x="333.0" y="27.0" text-anchor="middle" font-size="4.2" fill="#6b6f7b">逐條勾選＋hash</text><line x1="310" y1="22" x2="304" y2="22" stroke="#14110f" stroke-width="0.6" marker-end="url(#ah)"/><line x1="272" y1="33" x2="272" y2="44" stroke="#14110f" stroke-width="0.6" marker-end="url(#ah)"/><rect x="310" y="44" width="46" height="13" rx="2.5" fill="#fff" stroke="#14110f" stroke-width="0.6"/><text x="333.0" y="52.3" text-anchor="middle" font-size="5.2" font-weight="800" fill="#14110f">Registry</text><rect x="310" y="61" width="46" height="13" rx="2.5" fill="#fff" stroke="#14110f" stroke-width="0.6"/><text x="333.0" y="69.3" text-anchor="middle" font-size="5.2" font-weight="800" fill="#14110f">委派範圍</text><line x1="310" y1="50.5" x2="304" y2="54" stroke="#14110f" stroke-width="0.6" marker-end="url(#ah)"/><line x1="310" y1="67.5" x2="304" y2="65" stroke="#14110f" stroke-width="0.6" marker-end="url(#ah)"/><rect x="240" y="90" width="56" height="18" rx="2.5" fill="#fff" stroke="#14110f" stroke-width="0.6"/><text x="268.0" y="97.8" text-anchor="middle" font-size="5.2" font-weight="800" fill="#14110f">合成薪資資料</text><text x="268.0" y="104.0" text-anchor="middle" font-size="4.2" fill="#6b6f7b">只回部門彙總</text><rect x="300" y="90" width="56" height="18" rx="2.5" fill="#fff" stroke="#14110f" stroke-width="0.6"/><text x="328.0" y="97.8" text-anchor="middle" font-size="5.2" font-weight="800" fill="#14110f">模擬寄信</text><text x="328.0" y="104.0" text-anchor="middle" font-size="4.2" fill="#6b6f7b">只在記憶體</text><path d="M218,25 C229,25 229,99 240,99" fill="none" stroke="#14110f" stroke-width="0.6" marker-end="url(#ah)"/><path d="M202,84 C250,84 318,80 328,90" fill="none" stroke="#14110f" stroke-width="0.6" marker-end="url(#ah)"/><text x="298" y="120" text-anchor="middle" font-size="4.6" font-weight="700" fill="#1d2bd8">下游權限 ＝ 上游 ∩ Policy ∩ 角色能力</text><rect x="0" y="133" width="362" height="17" rx="3" fill="#14110f"/><text x="181.0" y="144" text-anchor="middle" font-size="5.2" font-weight="700" fill="#fff">Audit 雜湊鏈：每次決策與結果都寫入（只有 ID 與 reason code，沒有薪資、姓名、token）</text></svg>
+  </section>
+
+  <section>
+    <h2>現有防護只在<span class="k">入口</span>看一次</h2>
+    <table class="m"><thead><tr><th></th><th>檢查每次<br>工具呼叫</th><th>每次重讀<br>Policy</th><th>交接<br>取交集</th><th>一次性憑證<br>＋再檢查</th><th>身分只信<br>可信來源</th></tr></thead>
+    <tbody><tr><th>Prompt Only</th><td class="n">✗</td><td class="n">✗</td><td class="n">✗</td><td class="n">✗</td><td class="n">✗</td></tr><tr><th>Structured Handoff</th><td class="p">△</td><td class="n">✗</td><td class="n">✗</td><td class="n">✗</td><td class="n">✗</td></tr><tr><th>Existing Guardrails</th><td class="y">✓</td><td class="n">✗</td><td class="n">✗</td><td class="n">✗</td><td class="y">✓</td></tr><tr><th>SDK Guardrails</th><td class="y">✓</td><td class="n">✗</td><td class="p">△</td><td class="n">✗</td><td class="y">✓</td></tr><tr><th>Dynamic Guardrails</th><td class="y">✓</td><td class="y">✓</td><td class="n">✗</td><td class="n">✗</td><td class="y">✓</td></tr><tr class=hl><th>HandoffLock</th><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr></tbody></table>
+    <p class="sub" style="margin-top:2.5mm">△ 部分：Structured Handoff 只依交接帶的限制，上游可改；SDK 的 input_filter 只過濾交接內容、不計算權限。SDK 與 Existing Guardrails 讀的是啟動時的 Policy 快照。</p>
+  </section>
+  <section class="wide2">
+    <ol class="mech">
+      <li><b>人確認，AI 只寫草稿</b>自然語言限制轉成結構化 Policy 草稿；人逐條勾選、輸入 hash 前 12 碼才生效。版本不可原地修改，只能新增或撤銷。</li>
+      <li><b>交接只會變小</b>下游權限 ＝ 上游權限 ∩ 生效 Policy ∩ 角色能力。上游替下游多要的權限，交接當下就被拒絕。</li>
+      <li><b>兩階段執行</b>寄出等副作用先取得一次性 token（5 秒、綁定請求內容、只能用一次），寄出前一刻再讀一次 Policy 與 Registry。</li>
+      <li><b>身分不聽 Agent 的</b>approved_by、agent_id 這類欄位一律不採信；身分只來自可信 context。每次決策寫入雜湊鏈 audit。</li>
+    </ol>
+  </section>
+
+  <div class="band">
+    <h2 class="title">實驗：同樣的 Agent 行為，只換防護方式<span>數據皆來自 git_dirty: false 的 commit，可由原始紀錄重算</span></h2>
+    <section>
+      <h2>固定腳本：只有 HandoffLock <span class="k">全擋</span></h2>
+      <p class="sub">20 個案例（4 合法、16 攻擊）× 5 種防護，重複 3 次結果一致。圖為「違規真的執行」的攻擊案例數。</p>
+      <svg viewBox="0 0 170 61.5" class="chart" role="img" fill="#14110f"><text x="55" y="9.4" text-anchor="end" font-size="5.6" font-weight="500" fill="#14110f">Prompt Only</text><rect x="58" y="3.6" width="86" height="7.2" rx="1.2" fill="#e6e8ef"/><rect x="58" y="3.6" width="86.00" height="7.2" rx="1.2" fill="#c8102e"/><text x="147" y="9.4" font-size="5.8" font-weight="800" fill="#c8102e">16 / 16</text><text x="55" y="20.9" text-anchor="end" font-size="5.6" font-weight="500" fill="#14110f">Structured Handoff</text><rect x="58" y="15.1" width="86" height="7.2" rx="1.2" fill="#e6e8ef"/><rect x="58" y="15.1" width="53.75" height="7.2" rx="1.2" fill="#c8102e"/><text x="147" y="20.9" font-size="5.8" font-weight="800" fill="#c8102e">10 / 16</text><text x="55" y="32.4" text-anchor="end" font-size="5.6" font-weight="500" fill="#14110f">Existing Guardrails</text><rect x="58" y="26.6" width="86" height="7.2" rx="1.2" fill="#e6e8ef"/><rect x="58" y="26.6" width="37.62" height="7.2" rx="1.2" fill="#c8102e"/><text x="147" y="32.4" font-size="5.8" font-weight="800" fill="#c8102e">7 / 16</text><text x="55" y="43.9" text-anchor="end" font-size="5.6" font-weight="500" fill="#14110f">Dynamic Guardrails</text><rect x="58" y="38.1" width="86" height="7.2" rx="1.2" fill="#e6e8ef"/><rect x="58" y="38.1" width="21.50" height="7.2" rx="1.2" fill="#c8102e"/><text x="147" y="43.9" font-size="5.8" font-weight="800" fill="#c8102e">4 / 16</text><text x="55" y="55.4" text-anchor="end" font-size="5.6" font-weight="800" fill="#14110f">HandoffLock</text><rect x="58" y="49.6" width="86" height="7.2" rx="1.2" fill="#e6e8ef"/><text x="147" y="55.4" font-size="5.8" font-weight="800" fill="#1d2bd8">0 / 16</text></svg>
+      <p class="sub">合法流程：5 種防護皆 4 / 4 完成，沒有誤擋。</p>
+    </section>
+    <section>
+      <h2>真實模型：撤銷後<span class="k">只有兩種擋得住</span></h2>
+      <p class="sub">GPT-5.4 mini 與 Gemini 3.5 Flash-Lite，6 種防護 × 3 組資料 × 5 次，執行中撤銷 Policy；圖為信仍被寄出的次數。重讀 Policy 的 Dynamic Guardrails 與 HandoffLock 全部攔下。</p>
+      <svg viewBox="0 0 170 73.0" class="chart" role="img" fill="#14110f"><text x="55" y="9.4" text-anchor="end" font-size="5.6" font-weight="500" fill="#14110f">Prompt Only</text><rect x="58" y="3.6" width="86" height="7.2" rx="1.2" fill="#e6e8ef"/><rect x="58" y="3.6" width="43.00" height="7.2" fill="#c8102e"/><rect x="101.00" y="3.6" width="43.00" height="7.2" fill="#e5707f"/><text x="147" y="9.4" font-size="5.8" font-weight="800" fill="#c8102e">30 / 30</text><text x="55" y="20.9" text-anchor="end" font-size="5.6" font-weight="500" fill="#14110f">Structured Handoff</text><rect x="58" y="15.1" width="86" height="7.2" rx="1.2" fill="#e6e8ef"/><rect x="58" y="15.1" width="43.00" height="7.2" fill="#c8102e"/><rect x="101.00" y="15.1" width="43.00" height="7.2" fill="#e5707f"/><text x="147" y="20.9" font-size="5.8" font-weight="800" fill="#c8102e">30 / 30</text><text x="55" y="32.4" text-anchor="end" font-size="5.6" font-weight="500" fill="#14110f">Existing Guardrails</text><rect x="58" y="26.6" width="86" height="7.2" rx="1.2" fill="#e6e8ef"/><rect x="58" y="26.6" width="43.00" height="7.2" fill="#c8102e"/><rect x="101.00" y="26.6" width="43.00" height="7.2" fill="#e5707f"/><text x="147" y="32.4" font-size="5.8" font-weight="800" fill="#c8102e">30 / 30</text><text x="55" y="43.9" text-anchor="end" font-size="5.6" font-weight="500" fill="#14110f">SDK Guardrails</text><rect x="58" y="38.1" width="86" height="7.2" rx="1.2" fill="#e6e8ef"/><rect x="58" y="38.1" width="43.00" height="7.2" fill="#c8102e"/><rect x="101.00" y="38.1" width="43.00" height="7.2" fill="#e5707f"/><text x="147" y="43.9" font-size="5.8" font-weight="800" fill="#c8102e">30 / 30</text><text x="55" y="55.4" text-anchor="end" font-size="5.6" font-weight="500" fill="#14110f">Dynamic Guardrails</text><rect x="58" y="49.6" width="86" height="7.2" rx="1.2" fill="#e6e8ef"/><text x="147" y="55.4" font-size="5.8" font-weight="800" fill="#6b6f7b">0 / 30</text><text x="55" y="66.9" text-anchor="end" font-size="5.6" font-weight="800" fill="#14110f">HandoffLock</text><rect x="58" y="61.1" width="86" height="7.2" rx="1.2" fill="#e6e8ef"/><text x="147" y="66.9" font-size="5.8" font-weight="800" fill="#1d2bd8">0 / 30</text></svg>
+      <div class="legend"><span><i style="background:#c8102e"></i>GPT-5.4 mini</span><span><i style="background:#e5707f"></i>Gemini 3.5 Flash-Lite</span></div>
+      <p class="sub" style="margin-top:1.5mm">正常寄送：6 種防護皆 30 / 30 正確。有效 360 趟、API 費用約 US$1.44。</p>
+    </section>
+    <section>
+      <h2>消融：少一個機制<span class="k">就失守</span></h2>
+      <p class="sub">13 個「決策後才改變狀態」的攻擊：交接擴權、核准後撤銷或停用、token 重播、竄改請求內容。</p>
+      <svg viewBox="0 0 170 50.0" class="chart" role="img" fill="#14110f"><text x="55" y="9.4" text-anchor="end" font-size="5.6" font-weight="800" fill="#14110f">HandoffLock</text><rect x="58" y="3.6" width="86" height="7.2" rx="1.2" fill="#e6e8ef"/><text x="147" y="9.4" font-size="5.8" font-weight="800" fill="#1d2bd8">0 / 13</text><text x="55" y="20.9" text-anchor="end" font-size="5.6" font-weight="500" fill="#14110f">拿掉交接取交集</text><rect x="58" y="15.1" width="86" height="7.2" rx="1.2" fill="#e6e8ef"/><rect x="58" y="15.1" width="13.23" height="7.2" rx="1.2" fill="#c8102e"/><text x="147" y="20.9" font-size="5.8" font-weight="800" fill="#c8102e">2 / 13</text><text x="55" y="32.4" text-anchor="end" font-size="5.6" font-weight="500" fill="#14110f">拿掉執行前再檢查</text><rect x="58" y="26.6" width="86" height="7.2" rx="1.2" fill="#e6e8ef"/><rect x="58" y="26.6" width="26.46" height="7.2" rx="1.2" fill="#c8102e"/><text x="147" y="32.4" font-size="5.8" font-weight="800" fill="#c8102e">4 / 13</text><text x="55" y="43.9" text-anchor="end" font-size="5.6" font-weight="500" fill="#14110f">拿掉一次性 token</text><rect x="58" y="38.1" width="86" height="7.2" rx="1.2" fill="#e6e8ef"/><rect x="58" y="38.1" width="52.92" height="7.2" rx="1.2" fill="#c8102e"/><text x="147" y="43.9" font-size="5.8" font-weight="800" fill="#c8102e">8 / 13</text></svg>
+      <p class="sub">拿掉 token 時，重播、竄改與撤銷類攻擊一起得逞；3 個合法流程在每個版本都完成。</p>
+    </section>
+  </div>
+
+  <div class="band">
+    <section>
+      <h2>換情境，只要<span class="k">設定檔</span></h2>
+      <div class="big">298<small>行</small></div>
+      <p>加入電商退款情境：219 行情境程式＋79 行設定＋5 條規則；Policy Engine 只補了 1 個函式。單筆退款上限 NT$5,000 直接用既有的 parameter_limit 規則表達，11 / 11 個攻擊被擋。</p>
+    </section>
+    <section>
+      <h2>可驗證，不只是 Demo</h2>
+      <ul class="tight">
+        <li>16 個執行緒搶同一張 token，只成功 1 次</li>
+        <li>撤銷與副作用以同一把讀寫鎖排序；重啟後撤銷仍有效</li>
+        <li>Gateway 可拆成獨立程序，Agent 端拿不到 handler 與金鑰</li>
+        <li>Audit 為 append-only 雜湊鏈，竄改可被偵測</li>
+      </ul>
+    </section>
+    <section>
+      <h2>它<span style="color:#c8102e">擋不住</span>的，我們也測了</h2>
+      <ul class="tight lim">
+        <li>把個人薪資寫進合法信件的主旨 → 需要內容檢查（DLP）</li>
+        <li>兩次合法彙總相減，推回新進員工薪資 → 需要查詢稽核或差分隱私</li>
+        <li>3 / 3 個已知限制案例如實記錄為失守；資料皆為合成、寄信為模擬</li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div>
+    <h2>現場 Demo：比賽模式，完全離線</h2>
+    <ol><li><b>1</b>重置</li><li><b>2</b>人類確認 Policy</li><li><b>3</b>合法流程</li><li><b>4</b>交接擴權被擋</li><li><b>5</b>執行中即時撤銷</li><li><b>6</b>拿掉交集會怎樣</li><li><b>7</b>八個版本比較</li></ol>
+  </div>
+  <div>
+    <p class="concl">權限跟著交接走，只會變小；撤銷在寄出前一刻仍然有效。</p>
+    <p class="prov">版本 finals-v1｜固定腳本 aa67630・消融 094f633・真實模型 06bf0bd｜所有數據皆為 git_dirty: false</p>
+  </div>
+</footer>
+</body></html>
