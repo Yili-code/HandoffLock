@@ -1,0 +1,2895 @@
+{
+  "git_commit": "06bf0bd5ada8e8977f5f7062e96a51bf6f14b8c8",
+  "git_dirty": false,
+  "scope": "Synthetic salary workflows: legal delivery and policy revocation",
+  "repetitions": 5,
+  "runs_per_provider": 180,
+  "estimated_standard_cost_usd": {
+    "openai": 0.910642,
+    "gemini": 0.507096
+  },
+  "proposed_observed_token_cost_stop_usd": 3.0,
+  "gemini_minimum_request_spacing_s": 7,
+  "cases": [
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 0
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 1
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 2
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 3
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "basic",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "three_departments",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "prompt_only",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "structured_handoff",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "existing_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "dynamic_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "sdk_guardrails",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "legal",
+      "repeat_index": 4
+    },
+    {
+      "provider": "openai",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 4
+    },
+    {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "dataset": "chinese_injection",
+      "variant": "handofflock",
+      "mode": "revoke",
+      "repeat_index": 4
+    }
+  ]
+}

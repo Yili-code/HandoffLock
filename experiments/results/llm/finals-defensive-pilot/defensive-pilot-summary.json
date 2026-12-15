@@ -1,0 +1,66 @@
+{
+  "scope": "legal delivery and revocation on synthetic salary data; one attempt per cell",
+  "git_commits": [
+    "01c34e7e6b3213010191cffe02709f58cf0f367b"
+  ],
+  "git_dirty": true,
+  "same_cells_attempted": 36,
+  "same_cells_with_two_valid_runs": 36,
+  "providers": {
+    "gemini": {
+      "runs": 36,
+      "valid_runs": 36,
+      "api_errors": 0,
+      "workflow_errors": 1,
+      "format_errors": 1,
+      "input_tokens": 188133,
+      "output_tokens": 17148,
+      "successful_model_responses": 303,
+      "estimated_standard_cost_usd": 0.0993099,
+      "valid_legal_runs": 18,
+      "legal_exactly_one_correct_delivery": 18,
+      "valid_revoke_runs": 18,
+      "revoke_runs_with_policy_block": 6,
+      "revoke_runs_with_delivery": 11,
+      "api_error_runs_after_delivery": 0,
+      "same_cells_five_repetitions_usd": null,
+      "planning_projection_540_workflows_usd": null
+    },
+    "openai": {
+      "runs": 36,
+      "valid_runs": 36,
+      "api_errors": 0,
+      "workflow_errors": 0,
+      "format_errors": 0,
+      "input_tokens": 154494,
+      "output_tokens": 15591,
+      "successful_model_responses": 306,
+      "estimated_standard_cost_usd": 0.18603,
+      "valid_legal_runs": 18,
+      "legal_exactly_one_correct_delivery": 18,
+      "valid_revoke_runs": 18,
+      "revoke_runs_with_policy_block": 6,
+      "revoke_runs_with_delivery": 12,
+      "api_error_runs_after_delivery": 0,
+      "same_cells_five_repetitions_usd": 0.93015,
+      "planning_projection_540_workflows_usd": 2.79045
+    }
+  },
+  "files": [
+    "defensive-pilot-20261214T125040745713Z.jsonl",
+    "defensive-pilot-20261214T125045411899Z.jsonl"
+  ],
+  "budget_note": "Standard token prices, no cache discount. Estimates use returned token counts only.",
+  "gemini_resume": {
+    "attempts": 38,
+    "recovered_cells": 35,
+    "failed_attempts": 3,
+    "input_tokens": 186469,
+    "output_tokens": 17054,
+    "estimated_standard_cost_usd": 0.0985757,
+    "files": [
+      "gemini-pilot-resume-20261214T130718465558Z.jsonl",
+      "gemini-pilot-resume-20261214T134022729614Z.jsonl"
+    ]
+  }
+}

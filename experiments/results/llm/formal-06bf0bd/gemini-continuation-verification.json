@@ -1,0 +1,16 @@
+{
+  "state": "verified_complete",
+  "checked_at_utc": "2026-12-15T11:03:49.850997+00:00",
+  "commit": "06bf0bd5ada8e8977f5f7062e96a51bf6f14b8c8",
+  "shared_observed_budget_usd": 3,
+  "quota_resume_at_utc": "2026-12-15T10:02:21.068530+00:00",
+  "first_resumed_result_at": "2026-12-15T10:03:14.293467+00:00",
+  "openai_preserved_runs": 180,
+  "openai_sha256": "1e30c26c5e61a50f4980a12d6218968a4fbd76e75ee6d2031f3ce15890d250af",
+  "original_gemini_sha256": "337f6b9166c62e872baf496e8932b2aa00202319025fdadcfd2dbcad3d2ea3d9",
+  "gemini_preserved_runs": 128,
+  "gemini_remaining_at_start": 52,
+  "gemini_resumed_attempts": 56,
+  "gemini_new_valid_runs": 52,
+  "total_observed_cost_usd": 1.4438364
+}
