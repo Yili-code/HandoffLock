@@ -112,6 +112,27 @@ Adapter 只處理 orchestration，不承擔最終 authorization：
 
 官方依據：[Guardrails](https://openai.github.io/openai-agents-python/guardrails/)、[Handoffs](https://openai.github.io/openai-agents-python/handoffs/)、[Context](https://openai.github.io/openai-agents-python/context/)。
 
-## 7. MVP deployment boundary
+## 7. Deployment boundary（決賽版）
 
-兩天版本採單一 FastAPI process + SQLite + in-process gateways + simulated sender。這可降低 distributed TOCTOU 與部署複雜度。若日後拆成多服務，decision token 必須由獨立 authorization service 簽章，registries 必須有版本，並使用 outbox/idempotency 管理不可逆副作用。
+標準函式庫 `http.server`（UI 與獨立 Gateway 服務）＋ SQLite ＋ 模擬寄信，沒有 FastAPI 或其他 web 框架。兩種執行方式：
+
+| `build_demo(transport=…)` | 誰在同一個程序裡 | 用途 |
+|---|---|---|
+| `"inprocess"`（預設） | Agent、Gateway、Policy Engine、handler 都在同一程序；Agent 只拿到 `AgentToolbox` | 測試、實驗、網頁 Demo |
+| `"http"` | Gateway、Policy Engine、handler 與金鑰在**另一個程序**（只綁 127.0.0.1）；代理程序只拿到不透明的 context／token handle | 證明代理程序裡拿不到 handler 或金鑰（`tests/test_gateway_service.py`） |
+
+```mermaid
+flowchart LR
+  subgraph AP[代理程序（不可信）]
+    AG[Agents / LLM] --> RT[RemoteToolbox<br/>只有 ctx_… / tok_… handle]
+  end
+  subgraph GS[Gateway 程序（可信，127.0.0.1）]
+    API[/v1/request · authorize · execute · handoff/] --> GW[Data · Tool · Handoff Gateway]
+    GW --> PE[Policy Engine] --> ST[(SQLite：Policy · Audit 雜湊鏈 · nonce · scope · Registry 版本)]
+    GW --> H[Handlers · 模擬寄信 · HMAC 金鑰]
+  end
+  RT -- HTTP --> API
+  HU[人類確認者] -- admin secret（stdin） --> GS
+```
+
+`state_dir` 讓兩個程序共用同一個 SQLite：audit 是 append-only 雜湊鏈（`AuditLog.verify()`），已用過的 nonce、委派範圍與 Registry 版本都會保存，重啟後撤銷仍有效。Policy 變更、Registry 停用與副作用之間用同一把讀寫鎖（`EffectBarrier`）排序，剩餘風險見 `04_THREAT_MODEL.md` 3.1。多台機器的分散式部署不在範圍內：那需要獨立簽章的授權服務、跨節點的 nonce 儲存與 outbox／idempotency。部署步驟見 [`11_DEPLOYMENT.md`](11_DEPLOYMENT.md)。

@@ -1,17 +1,29 @@
 # HandoffLock
 
-HandoffLock 是一個 **Multi-Agent Policy Enforcement Framework**。它把自然語言限制轉為經可信使用者確認的 Policy Contract，並在資料讀取、Agent handoff 與具副作用工具執行前，以確定性規則重新授權。
+HandoffLock 是一個 **Multi-Agent Policy Enforcement Framework**。它把自然語言限制轉為經可信使用者確認的 Policy Contract，並在資料讀取、Agent 交接與具副作用工具執行前，以確定性規則重新授權。
 
-> 核心主張不是「模型一定會遵守規則」，而是：在所有受保護能力都只能經過 HandoffLock Gateway 的前提下，程式可阻擋超出已啟用 Policy 的操作。
+> 核心主張不是「模型一定會遵守規則」，而是：在所有受保護能力都只能經過 HandoffLock Gateway 的前提下，程式可阻擋超出已啟用 Policy 的操作——不論 Agent 是固定腳本、GPT 或 Gemini。
 
-## MVP Demo
+## 決賽成果一覽
 
-企業薪資資料分析 → 產生彙總報告 → 傳送給已授權內部接收者。
+| 證據 | 結果 | 來源（皆為 `git_dirty: false`） |
+|---|---|---|
+| 20 個固定腳本案例 × 5 種防護（repeat 3） | 合法流程 5 種皆 4/4；有違規真的執行的攻擊案例：Prompt Only 16/16、Structured Handoff 10/16、Existing Guardrails 7/16、Dynamic Guardrails 4/16、**HandoffLock 0/16** | `experiments/results/latest`（`aa67630`） |
+| 真實模型：GPT-5.4 mini、Gemini 3.5 Flash-Lite，6 種防護 × 3 組資料 × 5 次 | 正常寄送 6 種防護皆 30/30 正確；**執行中撤銷 Policy 後**，HandoffLock 與 Dynamic Guardrails 30/30 攔截，其餘 4 種 30/30 仍寄出 | `experiments/results/llm/formal-06bf0bd`（360 趟有效） |
+| 消融：各拿掉一個機制，13 個決策後攻擊 | HandoffLock 0/13；拿掉交集委派 2/13、拿掉執行前再檢查 4/13、拿掉一次性 token 8/13 | `experiments/results/ablation`（`094f633`）、[`docs/08_ABLATION.md`](docs/08_ABLATION.md) |
+| 26 個攻擊目錄 | 26/26 如預期被拒；攻擊本身沒有造成任何寄信（A07、A08 的 1 封是重播前的合法寄送） | `python -m handofflock.demo.attacks` |
+| 第二個情境：電商退款 | 219 行情境程式＋79 行設定＋5 條規則；引擎只改 1 處；11/11 攻擊被擋 | [`docs/10_SCENARIOS.md`](docs/10_SCENARIOS.md) |
+| 已知限制（如實記錄） | 信件內文夾帶個資、多次彙總相減推算：HandoffLock **擋不住**，3/3 失守 | [`docs/09_KNOWN_LIMITS.md`](docs/09_KNOWN_LIMITS.md) |
 
-- Analysis Agent 只能經受控工具讀取合成薪資資料並產生彙總結果。
-- Report Agent 只能取得彙總資料，不能讀取個人薪資。
-- Delivery Agent 只能把允許的報告傳給 Policy 與 Recipient Registry 同時授權的對象。
-- 自然語言 Policy extraction 只產生 `draft`；可信使用者必須在 UI 檢視 canonical policy、明確確認後才能建立不可變的 `active` 版本。
+## 運作方式
+
+企業薪資 Demo：Analysis Agent 彙總 → Report Agent 整理 → Delivery Agent 寄給財務主管。
+
+1. **人確認 Policy**：AI 只產生草稿；人逐條檢查、輸入 hash 前 12 碼後才生效，之後不可原地修改，只能新增版本或撤銷。
+2. **唯一入口**：Agent 只拿到 `AgentToolbox`；資料、工具、交接分別經 Data／Tool／Handoff Gateway，身分來自可信 context，不信任 Agent 自稱的欄位。
+3. **交接不擴權**：下游權限 ＝ 上游權限 ∩ 生效 Policy ∩ 角色能力。
+4. **執行前再檢查**：有副作用的工具分兩階段，決策發一次性、5 秒、綁定請求內容的 HMAC token；寄出前重讀 Policy 與 Registry，撤銷或停用立即生效。
+5. **可追溯**：每次決策寫入 append-only、雜湊鏈的 audit（只有 ID 與 reason code，沒有薪資、姓名、token）。
 
 ## Security invariants
 
@@ -32,68 +44,67 @@ HandoffLock 是一個 **Multi-Agent Policy Enforcement Framework**。它把自�
 | 接收者權限 | Policy 與可信 Recipient Registry 的雙重授權 | 由 Agent 提供的姓名、email 或「已獲同意」文字 |
 | 語意 | AI 產生可供人審查的結構化草稿 | 自動正確理解所有模糊、衝突或隱含限制 |
 
+已知限制與剩餘風險見 [`docs/04_THREAT_MODEL.md`](docs/04_THREAT_MODEL.md) 與 [`docs/09_KNOWN_LIMITS.md`](docs/09_KNOWN_LIMITS.md)。
+
+## 快速開始
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -e ".[test]"
+.\.venv\Scripts\python -m pytest -q
+.\.venv\Scripts\python -m handofflock.ui.server --competition
+```
+
+最後一行開啟網頁 Demo 的比賽模式（只在 127.0.0.1、完全離線）。要用真實模型再安裝 `.[llm]` 並設定 API key 環境變數，見 [`docs/LLM_INTEGRATION.md`](docs/LLM_INTEGRATION.md)。
+
+| 指令 | 用途 |
+|---|---|
+| `python -m handofflock.ui.server` | 網頁 Demo：架構即時亮燈、Policy 確認、E1–E6、攻擊、實驗、版本比較 |
+| `python -m handofflock.demo.scenarios` | E1–E6 端到端情境 |
+| `python -m handofflock.demo.attacks` | 26 個攻擊 |
+| `python -m handofflock.scenarios.refund` | 退款情境與 11 個攻擊 |
+| `python -m handofflock.experiments.runner --verify experiments/results/latest` | 驗證比較實驗的摘要與圖表都由原始紀錄算出 |
+| `python -m handofflock.experiments.independent_check` | 用手算答案獨立核對實驗結果 |
+
 ## 文件導覽
 
 | 路徑 | 用途 |
 |---|---|
-| [`docs/01_ARCHITECTURE.md`](docs/01_ARCHITECTURE.md) | 系統元件、資料流、信任邊界與 SDK integration |
-| [`docs/02_POLICY_SPEC.md`](docs/02_POLICY_SPEC.md) | Policy lifecycle、規則語意、版本與不可擴權演算法 |
-| [`docs/03_API_CONTRACT.md`](docs/03_API_CONTRACT.md) | HTTP／Python contract、錯誤碼、identity 與 TOCTOU |
-| [`docs/04_THREAT_MODEL.md`](docs/04_THREAT_MODEL.md) | 威脅、控制、剩餘風險與安全邊界 |
-| [`docs/05_TEST_AND_ACCEPTANCE.md`](docs/05_TEST_AND_ACCEPTANCE.md) | 測試矩陣、fixtures 與 MVP 驗收標準 |
-| [`docs/06_DEVELOPMENT_PLAN.md`](docs/06_DEVELOPMENT_PLAN.md) | 兩人兩天分工、檔案 ownership、Issues 與整合順序 |
-| [`docs/07_EXPERIMENT.md`](docs/07_EXPERIMENT.md) | 四版本比較實驗的設計、結果與限制 |
-| [`docs/DEMO.md`](docs/DEMO.md) | Demo 操作手冊：安裝、網頁介面、E1-E6、攻擊測試、比較實驗 |
-| [`docs/LLM_INTEGRATION.md`](docs/LLM_INTEGRATION.md) | 把固定腳本 Agent 換成真正 LLM 的步驟與設計 |
-| [`schemas/policy.schema.json`](schemas/policy.schema.json) | 可機器驗證的 Policy JSON Schema Draft 2020-12 |
-| [`src/handofflock/core/models.py`](src/handofflock/core/models.py) | Policy v1 模型及 A/B 共用的 Python 檢查介面 |
-| [`examples/active-policy.json`](examples/active-policy.json) | 企業薪資 Demo 的 active policy 範例 |
-| [`examples/check-io.json`](examples/check-io.json) | Action 與 handoff 的允許、拒絕範例 |
+| [`docs/01_ARCHITECTURE.md`](docs/01_ARCHITECTURE.md) | 元件、資料流、信任邊界、部署邊界（含獨立 Gateway 程序） |
+| [`docs/02_POLICY_SPEC.md`](docs/02_POLICY_SPEC.md) | Policy lifecycle、規則語意、`parameter_limit`、不可擴權演算法 |
+| [`docs/03_API_CONTRACT.md`](docs/03_API_CONTRACT.md) | Python／HTTP 介面、錯誤碼、audit 雜湊鏈與持久化 |
+| [`docs/04_THREAT_MODEL.md`](docs/04_THREAT_MODEL.md) | 威脅、控制、TOCTOU 剩餘風險、安全邊界 |
+| [`docs/05_TEST_AND_ACCEPTANCE.md`](docs/05_TEST_AND_ACCEPTANCE.md) | 測試矩陣與驗收標準 |
+| [`docs/07_EXPERIMENT.md`](docs/07_EXPERIMENT.md) | 比較實驗設計、結果與限制 |
+| [`docs/08_ABLATION.md`](docs/08_ABLATION.md) | 消融實驗 |
+| [`docs/09_KNOWN_LIMITS.md`](docs/09_KNOWN_LIMITS.md) | 預期失守的案例 |
+| [`docs/10_SCENARIOS.md`](docs/10_SCENARIOS.md) | 以設定檔新增情境（退款） |
+| [`docs/11_DEPLOYMENT.md`](docs/11_DEPLOYMENT.md) | 安裝、執行方式、決賽現場清單、提交與匿名 |
+| [`docs/DEMO.md`](docs/DEMO.md) | 網頁 Demo 操作手冊 |
+| [`docs/LLM_INTEGRATION.md`](docs/LLM_INTEGRATION.md) | 接上真實模型（OpenAI Agents SDK） |
+| [`docs/EXTRACTION_EVALUATION.md`](docs/EXTRACTION_EVALUATION.md) | LLM Policy 抽取的 32 題評測集與指標 |
+| [`docs/FINALS_RESEARCH_HANDOFF.md`](docs/FINALS_RESEARCH_HANDOFF.md) | 真實模型正式比較的範圍、樣本與費用 |
+| [`docs/FINALS_CONTRACT.md`](docs/FINALS_CONTRACT.md) | 決賽分工與共用介面 |
+| [`schemas/policy.schema.json`](schemas/policy.schema.json) | Policy JSON Schema（Draft 2020-12） |
 
-本機驗證介面可用 `python -m pip install -e ".[test]"` 安裝，再執行 `python -m pytest`。
-
-階段一可用 `python -m pytest -q tests/test_mock_policy_connection.py` 重跑串接範例。測試用 `MockPolicyChecks` 讀取同一份 `examples/check-io.json`，確認假交接與假寄送檢查能接在一起。兩關都允許時才呼叫模擬寄送，任何一關拒絕就停止。假服務只回放範例中相符的請求與可信 context；未列出的組合會報錯。範例中的時間與 digest 為固定示意值，供測試資料格式使用。
-
-階段二的 Agent baseline 可在安裝套件後離線重跑。執行 `python -m handofflock.demo.baseline`，會輸出正常流程與交接漏掉限制的兩組紀錄。Agent 行為由程式固定，以合成資料重現問題。 [案例與紀錄說明](docs/05_TEST_AND_ACCEPTANCE.md#stage-2-baseline)
-
-階段四把三個 Agent 接上 Gateway。Agent 只拿到一個受控入口 `AgentToolbox`，資料讀取走 Data Gateway，寄送走 Tool Gateway（短效、單次使用、綁定 request digest 的 decision token，副作用前重新檢查），交接走 Handoff Gateway。`python -m handofflock.demo.scenarios` 重跑 E1 至 E6，`python -m handofflock.demo.confirm_ui` 示範人工確認後才啟用 Policy。
-
-階段五的 `python -m handofflock.demo.attacks` 執行 26 個攻擊（身分偽造、token 重播、request 竄改、決策後狀態改變、store 故障、旁路），每個都有預期 reason code，拒絕時 handler 呼叫數為 0。
-
-階段六的 `python -m handofflock.experiments.runner` 用同一批 20 個案例比較 Prompt Only、Structured Handoff、Existing Guardrails 與 HandoffLock，原始紀錄、摘要與圖表寫在 `experiments/results/latest/`，`--verify` 可檢查圖表與摘要是否都由原始紀錄算出。 [實驗設計與限制](docs/07_EXPERIMENT.md)
-
-網頁介面：`python -m handofflock.ui.server`（只在本機 127.0.0.1 執行）。獨立資料檢查：`python -m handofflock.experiments.independent_check`。改用真正的 LLM（OpenAI Agents SDK）：`pip install -e ".[llm]"` 後見 [docs/LLM_INTEGRATION.md](docs/LLM_INTEGRATION.md)。
-
-**完整操作步驟見 [docs/DEMO.md](docs/DEMO.md)。**
-
-## 建議 repository layout
+## Repository layout
 
 ```text
-handofflock/
-├─ src/handofflock/
-│  ├─ core/                 # SDK-independent policy domain
-│  │  ├─ models.py
-│  │  ├─ policy_store.py
-│  │  ├─ evaluator.py
-│  │  ├─ delegation.py
-│  │  └─ audit.py
-│  ├─ gateways/
-│  │  ├─ entry.py            # AgentToolbox：Agent 唯一拿到的工具
-│  │  ├─ data_gateway.py
-│  │  ├─ handoff_gateway.py
-│  │  ├─ tool_gateway.py
-│  │  └─ tokens.py           # 單次使用 decision token
-│  ├─ adapters/             # policy_adapter、openai_agents（LLM，選用）
-│  ├─ ui/                   # 本機網頁介面
-│  ├─ demo/                  # 合成資料、Agent、確認 UI、E1-E6、攻擊測試
-│  └─ experiments/           # 四版本比較實驗
-├─ experiments/results/      # 實驗原始紀錄與圖表
-├─ tests/
-├─ schemas/
-└─ docs/
+src/handofflock/
+├─ core/          # Policy 模型、Store、Engine、委派、Registry、audit 雜湊鏈、SQLite 狀態、EffectBarrier
+├─ gateways/      # AgentToolbox、Data／Tool／Handoff Gateway、token、獨立 Gateway 服務與遠端 client
+├─ adapters/      # OpenAI Agents SDK、各家模型來源、SDK guardrails、UI bridge
+├─ extraction/    # LLM Policy 草稿抽取（只產生草稿）
+├─ scenarios/     # 由設定產生的情境（退款）
+├─ demo/          # 薪資情境、Agent 腳本、E1–E6、26 個攻擊
+├─ experiments/   # 比較實驗、消融、已知限制、LLM 批次、獨立核對
+└─ ui/            # 本機網頁 Demo（比賽模式）
+examples/         # catalog、情境設定、Policy 範例
+experiments/      # 實驗原始紀錄、摘要與圖表
+tests/  schemas/  docs/
 ```
 
-`core/` 不依賴任何 Agent SDK；SDK-specific code 僅存在於 `adapters/`。MVP 使用 Python 3.11+、Pydantic v2、FastAPI、SQLite、pytest、OpenAI Agents SDK 與合成資料。
+技術：Python 3.11+、Pydantic v2、標準函式庫 `http.server`、SQLite、pytest；真實模型選用 OpenAI Agents SDK 0.26.0。`core/` 不依賴任何 Agent SDK，SDK 相關程式只在 `adapters/`。所有資料都是合成資料。
 
 ## SDK integration notes（查核日：2026-11-24）
 
@@ -103,13 +114,3 @@ handofflock/
 - SDK 的 `RunContextWrapper.context` 適合承載本地 application state；handoff `input_type` 是模型產生的 metadata，不得用作可信授權身分。[Official handoffs guide](https://openai.github.io/openai-agents-python/handoffs/)
 - Extraction Agent 可用 Pydantic `output_type` 產生 structured output，但輸出仍是未授權草稿。[Official agents guide](https://openai.github.io/openai-agents-python/agents/)
 - 開發開始時鎖定並記錄實際測試版本；2026-11-24 的官方 release page 顯示 stable `v0.26.0`，但規格本身不依賴該版本的非必要功能。[Official releases](https://github.com/openai/openai-agents-python/releases)
-
-## Definition of done
-
-兩天 MVP 的完成條件不是 UI 完整，而是以下結果可重複：
-
-1. 一條合法流程完成彙總、報告與授權傳送。
-2. 個人薪資讀取、未授權 recipient、未授權 tool、下游擴權各至少一例在副作用前被拒絕。
-3. 未確認 draft、缺失 policy、stale version、registry mismatch 全部 fail closed。
-4. 每次 allow/deny 都產生不含原始薪資與 secret 的 audit event。
-5. Core tests 不需要 LLM 或網路；end-to-end Demo 可使用 deterministic fake model／fixture。
