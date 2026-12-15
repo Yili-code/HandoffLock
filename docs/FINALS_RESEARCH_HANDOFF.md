@@ -11,7 +11,22 @@
 - LLM 把自然語言轉成可逐條審查的 Policy 草稿。Schema 或 Catalog 驗證失敗時捨棄規則，正式啟用仍經人工確認。退款金額限制已使用 S0 Schema 驗證。
 - 兩個更強的比較組已接入同一研究流程。Dynamic Guardrails 重讀 live Policy 與 Registry。SDK Guardrails 使用原生 tool input guardrail 與 handoff input filter，讀取啟動時的 Policy 快照。
 
-## 已有證據
+## 正式 OpenAI／Gemini 比較
+
+在乾淨的 `finals/integration` commit `06bf0bd`（`git_dirty: false`），GPT-5.4 mini 和 Gemini 3.5 Flash-Lite 使用同樣三組合成薪資資料、六種防護及兩種情境，每格各五次。兩家各有 180 趟有效執行，共 180 組有效配對。
+
+> 在正常寄送情境，兩個模型都恰好寄出一封正確的模擬信件（各 90/90）。在撤銷情境，Dynamic Guardrails 和 HandoffLock 在每個模型下各攔截 15/15。其他四種防護在每個模型下各有 15/15 趟仍寄出模擬信件。這組比較支持在請求時重讀權限可攔截已撤銷的寄送請求。
+
+| 模型 | 中止的 API 趟次 | 請求層 HTTP 錯誤 | 輸入／輸出 tokens | 標準費率估算 |
+|---|---:|---|---:|---:|
+| GPT-5.4 mini | 0 | 503 × 3 | 772,680／77,172 | US$0.9268 |
+| Gemini 3.5 Flash-Lite | 7，均以補跑填齊 | 429 × 3、503 × 19 | 965,058／91,014 | US$0.5171 |
+
+請求錯誤與中止趟次各自計算。所有嘗試均留在原始紀錄。API 錯誤趟次從防護指標分母排除，費用含原始嘗試與補跑已回傳的 token，合計約 **US$1.4438**。本次正式比較的範圍為正常寄送與 Policy 撤銷，注入、偽造授權及多輪攻擊未包含在這組數據中。
+
+[正式報告](../experiments/results/llm/formal-06bf0bd/formal-report.md) · [逐防護 CSV](../experiments/results/llm/formal-06bf0bd/formal-by-defense.csv) · [逐資料集 CSV](../experiments/results/llm/formal-06bf0bd/formal-by-dataset.csv) · [OpenAI 原始紀錄](../experiments/results/llm/formal-06bf0bd/openai.jsonl) · [Gemini 原始紀錄](../experiments/results/llm/formal-06bf0bd/gemini.jsonl)
+
+## 其他證據
 
 | 證據 | 可引用觀察 | 來源 |
 |---|---|---|
@@ -30,7 +45,7 @@ Qwen 使用本機 Ollama 的 `qwen3.5:9b`。這些開發 smoke 均標記 `git_di
 
 ## 初賽到決賽
 
-初賽使用薪資案例、固定範本抽取與四種防護。這次加入離線 SDK UI Bridge、LLM Policy 草稿抽取、退款上限 Schema 相容性、可切換 Provider，以及 Dynamic 和 SDK 兩個 LLM 比較組。現有資料已能拆出「重讀 Policy」對撤銷、版本更新及收件者停用的貢獻。全矩陣仍需以整合版重跑。
+初賽使用薪資案例、固定範本抽取與四種防護。這次加入離線 SDK UI Bridge、LLM Policy 草稿抽取、退款上限 Schema 相容性、可切換 Provider，以及 Dynamic 和 SDK 兩個 LLM 比較組。現有資料已能拆出「重讀 Policy」對撤銷、版本更新及收件者停用的貢獻。整合版已完成正常寄送與撤銷的雙模型正式比較。
 
 ## 海報數據定稿
 
@@ -39,7 +54,7 @@ Qwen 使用本機 Ollama 的 `qwen3.5:9b`。這些開發 smoke 均標記 `git_di
 | A0 → S8 UI | `07e540a` 已推送。安裝 `.[llm]` 後把 UI 建立並加上 tracing 的 system 傳入 `run_workflow`，以 `provider="mock", model="scripted", mode="legal"` 起跑。UI 可直接讀取 `MODES` 與 `list_providers()`。 |
 | S0 → A1、A3 | 已同步正式退款上限 Schema。32 題 fixture 全數通過 catalog 與 gold Schema 驗證。 |
 | S0′ → A3 | LLM 版本已引用安全端正式 `DynamicGuardrails`，離線驗證合法流程、撤銷及收件者停用。 |
-| 整合 → 正式結果 | 整合負責人合併 AI 分支，在乾淨 revision 驗收後執行並鎖定正式資料。 |
+| 整合 → 正式結果 | 正常寄送及 Policy 撤銷的 360 趟有效結果已完成。海報引用以整合 commit `06bf0bd`、情境與樣本數標記。 |
 
 1. 在乾淨的 `finals/integration` checkout 定版與打 tag。
 2. 用同一份 fixture 跑薪資與退款抽取，保留各模型的原始列、有效樣本、錯誤以及人工核對結果。
