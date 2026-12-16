@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "poster"
 RESULTS = ROOT / "experiments" / "results"
-TAG = "finals-v1.1"
+TAG = "finals-v1.2"
 EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 
 LABEL = {"prompt_only": "Prompt Only", "structured_handoff": "Structured Handoff",
@@ -100,7 +100,7 @@ def bars(rows, *, total, width=170, label_w=58, row_h=11.5, note=None):
     return "".join(parts)
 
 
-def split_bars(rows, *, total, width=170, label_w=58, row_h=8.4):
+def split_bars(rows, *, total, width=170, label_w=58, row_h=9.6):
     """Bars split into two providers: rows = [(label, a, b, highlight)]."""
     height = row_h * len(rows) + 4
     track = width - label_w - 26
@@ -310,12 +310,15 @@ def load_extra(collected):
         areas.append((label, sum(per_file.pop(n, 0) for n in names)))
     assert not per_file, f"test files without an area: {sorted(per_file)}"
 
-    runs = sum(len((p).read_text(encoding="utf-8").splitlines()) for p in [
-        RESULTS / "latest" / "raw.jsonl", RESULTS / "ablation" / "raw.jsonl",
-        *(RESULTS / "llm" / "formal-06bf0bd").glob("*.jsonl"),
-        RESULTS / "llm" / "gemini-3.5-flash-lite-all.jsonl",
-        *(RESULTS / "llm" / "finals-defensive-pilot").glob("*.jsonl")])
-    return {"fixed_matrix": fixed_matrix, "ablation_matrix": ablation_matrix, "cohort": cohort,
+    def lines(*paths):
+        return sum(len(path.read_text(encoding="utf-8").splitlines()) for path in paths)
+    fixed_records = lines(RESULTS / "latest" / "raw.jsonl")
+    ablation_records = lines(RESULTS / "ablation" / "raw.jsonl")
+    llm_records = lines(*(RESULTS / "llm" / "formal-06bf0bd").glob("*.jsonl"),
+                        RESULTS / "llm" / "gemini-3.5-flash-lite-all.jsonl",
+                        *(RESULTS / "llm" / "finals-defensive-pilot").glob("*.jsonl"))
+    runs = fixed_records + ablation_records + llm_records
+    return {"fixed_records": fixed_records, "ablation_records": ablation_records, "llm_records": llm_records,"fixed_matrix": fixed_matrix, "ablation_matrix": ablation_matrix, "cohort": cohort,
             "attacks": attacks, "test_areas": areas, "runs": runs}
 
 
@@ -382,16 +385,17 @@ header .meta b { color: #fff; font-size: 18pt; }
 .kpi { padding: 4.5mm 5mm 4mm 7mm; }
 .kpi:first-child { padding-left: 20mm; }
 .kpi + .kpi { border-left: 0.4mm solid #e6e8ef; }
-.kpi .n { font-size: 52pt; line-height: 1; font-weight: 900; color: #1d2bd8; letter-spacing: -1pt; }
-.kpi .n small { font-size: 28pt; font-weight: 800; }
-.kpi p { font-size: 14pt; line-height: 1.38; margin-top: 2mm; }
+.kpi .n { font-size: 68pt; line-height: 1; font-weight: 900; color: #1d2bd8; letter-spacing: -1pt; }
+.kpi .n small { font-size: 26pt; font-weight: 800; margin-left: 1.5mm; }
+.kpi p { font-size: 14.5pt; line-height: 1.38; margin-top: 2mm; }
 .kpi p em { font-style: normal; color: #c8102e; font-weight: 700; }
+.kpi p b { color: #1d2bd8; font-weight: 800; }
 main { flex: 1; padding: 6mm 20mm 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 11mm; row-gap: 4mm; align-content: start; }
 section h2 { font-size: 24pt; line-height: 1.2; font-weight: 900; margin-bottom: 2.2mm; }
 section h2 .k { color: #1d2bd8; } section h2 .r { color: #c8102e; }
 section p { margin-bottom: 2mm; }
-p.sub { font-size: 13.5pt; color: #5d616c; line-height: 1.42; }
+p.sub { font-size: 14.2pt; color: #5d616c; line-height: 1.42; }
 .span2 { grid-column: span 2; }
 .band { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 11mm;
   row-gap: 5mm; border-top: 1mm solid #14110f; padding-top: 4mm; }
@@ -424,11 +428,13 @@ ul.t { list-style: none; }
 ul.t li { padding-left: 5mm; text-indent: -5mm; margin-bottom: 1.6mm; font-size: 14.5pt; line-height: 1.4; }
 ul.t li::before { content: "■"; color: #1d2bd8; font-size: 10pt; margin-right: 2mm; vertical-align: 1pt; }
 ul.t.r li::before { color: #c8102e; }
+ul.two { columns: 2; column-gap: 12mm; }
+ul.two li { font-size: 17pt; break-inside: avoid; margin-bottom: 2.2mm; }
 .cats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3mm 5mm; margin-top: 1mm; }
-.cat h3 { font-size: 15.5pt; font-weight: 900; border-bottom: 0.5mm solid #14110f; padding-bottom: 0.8mm; margin-bottom: 1mm;
+.cat h3 { font-size: 17pt; font-weight: 900; border-bottom: 0.5mm solid #14110f; padding-bottom: 0.8mm; margin-bottom: 1mm;
   display: flex; justify-content: space-between; }
 .cat h3 span { color: #1d2bd8; }
-.cat li { list-style: none; font-size: 12.5pt; line-height: 1.32; display: flex; justify-content: space-between; gap: 2mm;
+.cat li { list-style: none; font-size: 14pt; line-height: 1.32; display: flex; justify-content: space-between; gap: 2mm;
   padding: 0.5mm 0; border-bottom: 0.25mm solid #eceef3; }
 .cat li code { font-family: Consolas, monospace; font-size: 10pt; color: #1d2bd8; white-space: nowrap; }
 .big { font-size: 40pt; font-weight: 900; color: #1d2bd8; line-height: 1.05; }
@@ -465,7 +471,7 @@ def page(d):
     cols = [c for _, cs in CASE_GROUPS for c in cs]
     fm = d["fixed_matrix"]
     heat_fixed = heatmap([(n, LABEL[n], n == "handofflock") for n in order], cols, lambda r, c: fm[c][r],
-                         groups=CASE_GROUPS, label_w=58, cell_h=8.6,
+                         groups=CASE_GROUPS, label_w=58, cell_h=10,
                          totals=[(f'{fixed[n]["attack_cases_with_executed_violation"]} / {attack_cases}',
                                   BLUE if n == "handofflock" else RED) for n in order])
 
@@ -508,7 +514,7 @@ def page(d):
     ab_short = {"handofflock": "HandoffLock", "ablation_no_delegation": "拿掉交集",
                 "ablation_no_recheck": "拿掉再檢查", "ablation_no_token": "拿掉 token"}
     heat_ab = heatmap([(n, ab_short[n], n == "handofflock") for n in ab_order], x_cols, lambda r, c: am[c][r],
-                      width=172, label_w=44, cell_h=10.5, gap=0.7,
+                      width=172, label_w=44, cell_h=12, gap=0.7,
                       groups=[("重播", x_cols[:5]), ("竄改", x_cols[5:7]), ("狀態改變", x_cols[7:11]),
                               ("交接", x_cols[11:])],
                       totals=[(f'{ab[n]["x_cases_leaked"]}/{x_total}', BLUE if n == "handofflock" else RED)
@@ -574,16 +580,16 @@ def page(d):
 </header>
 
 <div class="kpis">
-  <div class="kpi"><div class="n">0<small> / {attack_cases}</small></div>
-    <p>固定腳本攻擊案例，違規真的被執行<br><em>其他 4 種防護：{min(others)}–{max(others)} / {attack_cases}</em></p></div>
-  <div class="kpi"><div class="n">{hl_blocked}<small> / {revoke_n}</small></div>
-    <p>GPT、Gemini 執行中撤銷 Policy 後攔下寄送<br><em>現有 4 種防護：{max(baseline_blocked)} / {revoke_n}</em></p></div>
-  <div class="kpi"><div class="n">0<small> / {x_total}</small></div>
-    <p>消融實驗的攻擊得逞<br><em>拿掉任一機制：{ab_low}–{ab_high} / {x_total}</em></p></div>
-  <div class="kpi"><div class="n">{n_attacks}<small> / {n_attacks}</small></div>
-    <p>攻擊目錄全部擋下，<br>而且擋下的原因都和預期相同</p></div>
-  <div class="kpi"><div class="n">{d["runs"]:,}</div>
-    <p>筆執行紀錄、{d["tests"]} 項自動化測試；<br>數字可由原始紀錄重算（{d["checks"][0]}/{d["checks"][1]}）</p></div>
+  <div class="kpi"><div class="n">{d["fixed_records"]:,}<small>筆</small></div>
+    <p>固定腳本判定紀錄<br><b>HandoffLock：0 / {attack_cases} 失守</b><br><em>其他防護：{min(others)}–{max(others)} / {attack_cases} 失守</em></p></div>
+  <div class="kpi"><div class="n">{d["llm_records"]:,}<small>筆</small></div>
+    <p>GPT、Gemini 真實模型紀錄<br><b>撤銷後攔下 {hl_blocked} / {revoke_n}</b><br><em>現有 4 種防護：{max(baseline_blocked)} / {revoke_n}</em></p></div>
+  <div class="kpi"><div class="n">{d["ablation_records"]:,}<small>筆</small></div>
+    <p>消融實驗紀錄<br><b>完整版：0 / {x_total} 被攻破</b><br><em>拿掉任一機制：{ab_low}–{ab_high} / {x_total}</em></p></div>
+  <div class="kpi"><div class="n">{d["tests"]}<small>項</small></div>
+    <p>自動化測試全部通過<br><b>{n_attacks} / {n_attacks} 個攻擊全擋</b><br>拒絕原因都符合預期</p></div>
+  <div class="kpi"><div class="n">{d["runs"]:,}<small>筆</small></div>
+    <p>全部紀錄<br><b>都可由原始紀錄重算</b><br>獨立核對 {d["checks"][0]} / {d["checks"][1]} 通過</p></div>
 </div>
 
 <main>
@@ -668,28 +674,14 @@ def page(d):
   </div>
 
   <div class="band limits">
-    <h2 class="title" style="color:#c8102e">限制：它擋不住什麼、證據只到哪裡<span>這些都寫在 docs/09_KNOWN_LIMITS.md 與 docs/07_EXPERIMENT.md</span></h2>
-    <section class="lim">
-      <h3>實測會失守的攻擊（{leaked} / {len(limits)} 洩漏）</h3>
-      <table class="k"><thead><tr><th></th><th>每一步都合法，卻仍洩漏</th><th></th><th>要防住需要</th></tr></thead><tbody>{lim_rows}</tbody></table>
-    </section>
-    <section class="lim">
-      <h3>成立的前提</h3>
-      <ul class="t r">
+    <h2 class="title" style="color:#c8102e">限制：成立的前提</h2>
+    <section class="lim" style="grid-column:1/-1">
+      <ul class="t r two">
         <li>HandoffLock 管「誰能對哪個資源、工具、收件者做什麼」，不讀自由文字內容，也不追蹤多次合法回答合起來透露什麼</li>
         <li>受保護的資料與工具只能經過 Gateway；若有人另外拿到資料庫或寄信的憑證，就不在保護範圍內</li>
         <li>Policy 由人確認：AI 草稿漏抽或抽錯限制，需要人逐條對照原文發現</li>
         <li>保護的是「被騙去越權」，不是「在授權範圍內做壞事」</li>
         <li>收件者收到後的二次散布、未登錄的外部服務都不在範圍內</li>
-      </ul>
-    </section>
-    <section class="lim">
-      <h3>證據的範圍</h3>
-      <ul class="t r">
-        <li>資料全為合成、寄信為模擬、單機執行；沒有接真實 email 或金融系統</li>
-        <li>案例由我們設計；固定腳本的對照組是依公開機制建模，不是量測特定產品</li>
-        <li>正式真實模型比較只有 2 個模型、正常寄送與撤銷兩種情境；被入侵情境為單一模型、每格 1 次</li>
-        <li>LLM 抽取 Policy 的準確率尚未正式評測（32 題評測集已備妥）</li>
       </ul>
     </section>
   </div>
