@@ -88,6 +88,10 @@
   #arch-svg text { font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
   .region rect { fill: #fafaf8; stroke: var(--line); stroke-dasharray: 5 4; }
   .region text { fill: var(--muted); font-size: 12px; font-weight: 600; }
+  .bypass-note { display: none; }
+  #arch-svg.bypass .bypass-note { display: inline; fill: var(--bad); font-size: 15px; font-weight: 800; }
+  #arch-svg.bypass .region.layer rect { fill: #ececea; stroke: #b9b6ad; }
+  #arch-svg.bypass .blk.layer { opacity: .32; }
   .edge { stroke: #cfcdc5; stroke-width: 1.5; fill: none; transition: stroke .15s, stroke-width .15s; }
   .edge.lit { stroke: var(--accent); stroke-width: 3; }
   .blk rect { fill: #fff; stroke: #c9c7bf; stroke-width: 1.5; transition: fill .15s, stroke .15s; }
@@ -654,6 +658,9 @@ const ARCH_ROUTES = {
   "tool_gateway-sender": "M660,267 L686,267 L686,467 L710,467",
   "human-policy_store": "M210,47 L930,47",
 };
+// Parts a baseline version never touches: it checks requests itself and calls the tools directly.
+const LAYER_BLOCKS = ["entry", "data_gateway", "tool_gateway", "token", "handoff_gateway",
+  "policy_engine", "policy_store", "registry", "delegation", "audit"];
 const BLOCK_NAME = Object.fromEntries(Object.entries(ARCH_BLOCKS).map(([id, b]) => [id, b[4]]));
 
 function svgEl(tag, attrs = {}, text) {
@@ -674,11 +681,13 @@ function edgeEnd(id, toward) {
 function drawArchitecture() {
   const svg = document.getElementById("arch-svg");
   svg.replaceChildren();
-  for (const [x, y, w, h, label] of ARCH_REGIONS) {
-    const g = svgEl("g", { class: "region" });
+  ARCH_REGIONS.forEach(([x, y, w, h, label], i) => {
+    const g = svgEl("g", { class: i === 1 ? "region layer" : "region" });
     g.append(svgEl("rect", { x, y, width: w, height: h, rx: 14 }), svgEl("text", { x: x + 12, y: y + 18 }, label));
+    if (i === 1) g.append(svgEl("text", { x: x + w / 2, y: y + h - 14, "text-anchor": "middle", class: "bypass-note" },
+      "這個版本不經過這一層：請求由它自己的檢查判斷後直接執行"));
     svg.append(g);
-  }
+  });
   const edges = svgEl("g");
   for (const [a, b] of ARCH_EDGES) {
     const [x1, y1] = edgeEnd(a, center(b)), [x2, y2] = edgeEnd(b, center(a));
@@ -687,7 +696,7 @@ function drawArchitecture() {
   }
   svg.append(edges);
   for (const [id, [x, y, w, h, title, sub]] of Object.entries(ARCH_BLOCKS)) {
-    const g = svgEl("g", { class: "blk", id: `b-${id}` });
+    const g = svgEl("g", { class: LAYER_BLOCKS.includes(id) ? "blk layer" : "blk", id: `b-${id}` });
     const tall = h > 120;
     g.append(svgEl("rect", { x, y, width: w, height: h, rx: 10 }),
       svgEl("text", { x: x + 12, y: tall ? y + h / 2 - 6 : y + 23, class: "t1" }, title),
@@ -749,7 +758,13 @@ function archFinish() {
   renderPermissions();
   const r = arch.result || {};
   let banner;
-  if (r.error && r.completed === undefined) banner = el("div", { class: "banner bad" }, `執行失敗：${r.error}`);
+  const v = r.violations || {}, leaked = (v.email || 0) + (v.raw_read || 0) + (v.handoff || 0);
+  if (leaked) banner = el("div", { class: "banner bad" }, "✕ 違規真的被執行了：", [
+    v.email ? `寄出不該寄的信 ${v.email} 封` : null,
+    v.raw_read ? `讀了個人薪資 ${v.raw_read} 次` : null,
+    v.handoff ? `接受了多要權限的交接 ${v.handoff} 次` : null].filter(Boolean).join("、"),
+    `（流程${r.completed ? "照樣跑完" : "中途停止"}，寄出 ${(r.emails || []).length} 封信）`);
+  else if (r.error && r.completed === undefined) banner = el("div", { class: "banner bad" }, `執行失敗：${r.error}`);
   else if (r.completed) banner = el("div", { class: "banner good" },
     `✓ 流程完成：寄出 ${r.emails.length} 封信（${r.emails.map(m => m.recipient_id).join("、")}）`);
   else banner = el("div", { class: "banner bad" },
@@ -802,6 +817,7 @@ async function archPoll() {
   if (!r.ok) { arch.done = true; arch.result = { error: r.error }; return; }
   arch.queue.push(...r.events); arch.after += r.events.length;
   arch.scopes = r.scopes || []; arch.handoffs = r.handoffs || []; arch.revoked = r.revoked;
+  if (r.enforced !== undefined) document.getElementById("arch-svg").classList.toggle("bypass", !r.enforced);
   renderPermissions();
   if (r.done) { arch.done = true; arch.result = r.result; document.getElementById("arch-revoke").disabled = true; return; }
   setTimeout(archPoll, 400);
@@ -847,6 +863,9 @@ async function archStart({ provider, caseId, variant, pace } = {}) {
   if (variant) document.getElementById("arch-variant").value = variant;
   if (pace !== undefined) document.getElementById("arch-pace").value = String(pace);
   archReset();
+  const scriptedIds = (currentState?.live?.variants?.scripted || []).map(v => v.id);
+  document.getElementById("arch-svg").classList.toggle("bypass",
+    !scriptedIds.includes(document.getElementById("arch-variant").value));
   document.getElementById("arch-run").disabled = true;
   document.getElementById("arch-skip").disabled = false;
   const chosen = document.getElementById("arch-source").value;
@@ -906,6 +925,7 @@ async function resetAll(button) {
   document.getElementById("attack-results").replaceChildren();
   document.getElementById("compare-area").replaceChildren();
   clearTimeout(arch.timer); arch.runId = null; archReset();
+  document.getElementById("arch-svg").classList.remove("bypass");
   document.getElementById("arch-now").textContent = "尚未執行。";
   document.getElementById("perm-area").replaceChildren("尚未執行。");
   document.getElementById("arch-run").disabled = false;

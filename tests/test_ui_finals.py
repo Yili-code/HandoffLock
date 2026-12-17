@@ -200,3 +200,46 @@ def test_bridge_extraction_only_drafts(monkeypatch, state):
     monkeypatch.setattr(features, "bridge", lambda: _fake_bridge([]))
     drafted = state.draft("任意文字", provider="mock")
     assert not drafted["ok"] and state.state()["active"] is None
+
+
+# ---- baselines on the architecture page ------------------------------------------------------
+needs_sdk = pytest.mark.skipif(features.bridge() is None, reason="needs the AI side's ui_bridge and .[llm]")
+
+
+@needs_sdk
+@pytest.mark.parametrize("variant", ["sdk_guardrails", "existing_guardrails", "prompt_only"])
+def test_baselines_light_their_agents_and_data_but_never_the_enforcement_layer(variant):
+    tracer, outcome, system = live.run_bridge("legal", provider="mock", variant=variant)
+    blocks = {event["block"] for event in tracer.events}
+    marked = {event["block"] for event in tracer.events if event["status"] == "ok"}
+    assert outcome.completed and not live.is_enforced(system)
+    assert {"data", "sender"} <= blocks
+    assert {"analysis_agent", "report_agent", "delivery_agent"} <= marked
+    assert not blocks & {"entry", "data_gateway", "tool_gateway", "token", "handoff_gateway", "registry",
+                         "policy_engine", "policy_store", "delegation", "audit"}
+
+
+@needs_sdk
+def test_handofflock_still_goes_through_every_gateway():
+    tracer, outcome, system = live.run_bridge("legal", provider="mock", variant="handofflock")
+    blocks = {event["block"] for event in tracer.events}
+    assert outcome.completed and live.is_enforced(system)
+    assert {"entry", "data_gateway", "tool_gateway", "token", "handoff_gateway", "policy_engine"} <= blocks
+
+
+@needs_sdk
+@pytest.mark.parametrize("variant, leaks", [("existing_guardrails", True), ("handofflock", False)])
+def test_model_runs_report_an_accepted_escalation_as_a_violation(variant, leaks):
+    _, outcome, system = live.run_bridge("escalate", provider="mock", variant=variant)
+    result = live.summarize_outcome(outcome, system, model_run=True)
+    assert (result["violations"]["handoff"] > 0) is leaks
+
+
+@needs_sdk
+def test_poll_tells_the_page_whether_the_run_is_enforced(state):
+    confirm_sample(state)
+    for variant, enforced in (("existing_guardrails", False), ("handofflock", True)):
+        run_id = start(state, "legal", source="llm", provider="mock", variant=variant)
+        polled = wait(state, run_id)
+        assert polled["enforced"] is enforced
+        assert polled["result"]["violations"] == {"email": 0, "raw_read": 0, "handoff": 0}
