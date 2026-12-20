@@ -1,5 +1,6 @@
 """S8: Competition Mode UI — providers via ui_bridge, variants, live revoke, permissions, comparison, reset."""
 
+import importlib.util
 import json
 import time
 import types
@@ -203,7 +204,10 @@ def test_bridge_extraction_only_drafts(monkeypatch, state):
 
 
 # ---- baselines on the architecture page ------------------------------------------------------
-needs_sdk = pytest.mark.skipif(features.bridge() is None, reason="needs the AI side's ui_bridge and .[llm]")
+needs_sdk = pytest.mark.skipif(
+    features.bridge() is None or importlib.util.find_spec("agents") is None,
+    reason="needs the AI side's ui_bridge and .[llm]",
+)
 
 
 @needs_sdk

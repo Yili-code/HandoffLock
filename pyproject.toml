@@ -5,8 +5,15 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "handofflock"
 version = "0.1.0"
+description = "Deterministic policy enforcement for multi-agent workflows"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["pydantic>=2,<3"]
+
+[project.urls]
+Repository = "https://github.com/Yili-code/HandoffLock"
+Documentation = "https://github.com/Yili-code/HandoffLock#quick-start"
+Issues = "https://github.com/Yili-code/HandoffLock/issues"
 
 [project.optional-dependencies]
 test = ["jsonschema>=4.18,<5", "pytest>=8,<10"]
