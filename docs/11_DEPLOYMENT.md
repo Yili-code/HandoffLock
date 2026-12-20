@@ -80,4 +80,4 @@ git grep -nIiE "<姓名>|<學校>|<帳號>|@gmail" <定版 tag>
 
 **repo 權限**：決賽結束前維持 private，只開給兩位組員；評審需要時給匿名匯出的 zip。
 
-**授權**：尚未選定授權條款（repo 沒有 `LICENSE`，代表保留所有權利）。要開源時再由組員一起決定並加上 `LICENSE`。
+**授權**：決賽後已採用 [Apache License 2.0](../LICENSE)。第三方依賴仍依各自授權條款使用。

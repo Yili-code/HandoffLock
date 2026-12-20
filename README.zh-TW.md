@@ -1,5 +1,9 @@
 # HandoffLock
 
+[English](README.md) · [Apache-2.0 授權](LICENSE)
+
+團隊於 2026 年 12 月 19 日，在國立臺南大學舉行的「2026 全國 AI 專題創意競賽」資電領域組獲得佳作。
+
 HandoffLock 是一個 **Multi-Agent Policy Enforcement Framework**。它把自然語言限制轉為經可信使用者確認的 Policy Contract，並在資料讀取、Agent 交接與具副作用工具執行前，以確定性規則重新授權。
 
 > 核心主張不是「模型一定會遵守規則」，而是：在所有受保護能力都只能經過 HandoffLock Gateway 的前提下，程式可阻擋超出已啟用 Policy 的操作——不論 Agent 是固定腳本、GPT 或 Gemini。

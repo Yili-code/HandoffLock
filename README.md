@@ -6,7 +6,9 @@ Keep human-approved permissions in force when agents read data, hand off work, a
 
 [Quick start](#quick-start) · [Demo walkthrough](docs/QUICKSTART.md) · [Architecture](docs/01_ARCHITECTURE.md) · [Evidence](#reproducible-evidence) · [繁體中文](README.zh-TW.md)
 
-> **Research prototype.** The default demo runs locally with scripted agents, synthetic data, and simulated delivery. No API key is needed. No open-source license has been granted yet; see [License](#license).
+> **Research prototype, licensed under Apache-2.0.** The default demo runs locally with scripted agents, synthetic data, and simulated delivery. No API key is needed.
+
+**Recognition:** Our team received an Honorable Mention (佳作) in the Information and Electrical Engineering category (資電領域組) at the 2026 National AI Project Competition (全國 AI 專題創意競賽), held at National University of Tainan on December 19, 2026.
 
 ## See it work
 
@@ -119,8 +121,8 @@ This prototype does **not** provide general prompt-injection prevention, semanti
 
 HandoffLock is an early Python research prototype, installable from this checkout. It has no published package or stable public SDK commitment. Please use [GitHub Issues](https://github.com/Yili-code/HandoffLock/issues) for reproducible setup problems or integration questions. Include the Python version, command, expected result, and a minimal synthetic example; omit credentials and real personal data. For a suspected vulnerability, request a private reporting channel without posting exploit details or secrets publicly.
 
-Before proposing a code contribution or redistributing this project, confirm licensing with the maintainers. Dependency licenses do not grant rights to this repository's own code.
+For a contribution, include a minimal reproduction or explain the intended behavior, and run the relevant tests. Dependencies retain their own licenses.
 
 ## License
 
-**No LICENSE file is present.** Public visibility does not grant general permission to use, modify, or redistribute the project. A license must be agreed by the project authors before it can be described as open source or distributed as a reusable package.
+Licensed under the [Apache License, Version 2.0](LICENSE). See the license for permissions, conditions, and limitations.
